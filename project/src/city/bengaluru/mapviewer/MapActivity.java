@@ -1,7 +1,6 @@
 package city.bengaluru.mapviewer;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -14,6 +13,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JsResult;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -24,9 +24,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import androidx.activity.OnBackPressedCallback;
 import java.util.ArrayList;
 
-public final class MapActivity extends Activity {
+public final class MapActivity extends MapLocationSettingsActivity {
     private static final String HOME_URL = "https://maps.reclaim.city/bmtc/";
     private static final String MAP_SETTINGS = "map_location_blocked";
     private static final int REQUEST_LOCATION = 41;
@@ -72,10 +73,9 @@ public final class MapActivity extends Activity {
                 loadMap();
             }
         }
-        if (Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::navigateBack);
-        }
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { navigateBack(); }
+        });
     }
 
     private boolean createMap() {
@@ -152,6 +152,7 @@ public final class MapActivity extends Activity {
         }
 
         @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            clearLocationRequests();
             if (trusted(url)) retryUrl = url;
             errorPanel.setVisibility(View.GONE);
             view.setVisibility(View.VISIBLE);
@@ -186,11 +187,11 @@ public final class MapActivity extends Activity {
                 callback.invoke(origin, false, false);
                 return;
             }
+            pending.add(new PendingLocation(origin, callback));
             if (hasLocation()) {
-                callback.invoke(origin, true, false);
+                checkMapLocationSettings();
                 return;
             }
-            pending.add(new PendingLocation(origin, callback));
             if (requestingLocation || inSettings || settingsDialog != null) return;
             if (getPreferences(MODE_PRIVATE).getBoolean(MAP_SETTINGS, false)) {
                 showLocationSettings();
@@ -204,6 +205,15 @@ public final class MapActivity extends Activity {
         @Override public void onGeolocationPermissionsHidePrompt() {
             clearLocationRequests();
         }
+
+        @Override public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+            if (trusted(url) && "User denied Geolocation".equalsIgnoreCase(message)) {
+                // The map reports the same denial that Android has already handled.
+                result.confirm();
+                return true;
+            }
+            return super.onJsAlert(view, url, message, result);
+        }
     }
 
     private static final class PendingLocation {
@@ -215,14 +225,18 @@ public final class MapActivity extends Activity {
         }
     }
 
-    private boolean hasLocation() {
+    @Override protected boolean hasLocation() {
         return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
                     == PackageManager.PERMISSION_GRANTED
                 || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
                     == PackageManager.PERMISSION_GRANTED;
     }
 
-    private void answerLocation(boolean allow) {
+    @Override protected boolean hasPendingMapRequest() {
+        return !pending.isEmpty();
+    }
+
+    @Override protected void answerLocation(boolean allow) {
         boolean permit = allow && map != null && trusted(map.getUrl());
         ArrayList<PendingLocation> requests = new ArrayList<>(pending);
         pending.clear();
@@ -233,6 +247,7 @@ public final class MapActivity extends Activity {
 
     private void clearLocationRequests() {
         pending.clear();
+        clearMapSettingsCheck();
         if (settingsDialog != null) settingsDialog.dismiss();
     }
 
@@ -245,7 +260,8 @@ public final class MapActivity extends Activity {
                 && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION)
                 && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION);
         getPreferences(MODE_PRIVATE).edit().putBoolean(MAP_SETTINGS, blocked).apply();
-        answerLocation(granted);
+        if (granted) checkMapLocationSettings();
+        else answerLocation(false);
     }
 
     private void showLocationSettings() {
@@ -276,7 +292,8 @@ public final class MapActivity extends Activity {
             inSettings = false;
             boolean granted = hasLocation();
             if (granted) getPreferences(MODE_PRIVATE).edit().remove(MAP_SETTINGS).apply();
-            answerLocation(granted);
+            if (granted) checkMapLocationSettings();
+            else answerLocation(false);
         }
     }
 
@@ -284,9 +301,6 @@ public final class MapActivity extends Activity {
         if (map != null && map.canGoBack()) map.goBack();
         else finish();
     }
-
-    @SuppressWarnings("deprecation")
-    @Override public void onBackPressed() { navigateBack(); }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
