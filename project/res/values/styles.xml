@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="map_frame">#4D1021</color>
+    <color name="page_background">#F4F1EE</color>
+    <color name="ink">#231B1E</color>
+    <string name="app_name">Bengaluru Bus Map</string>
+    <string name="map_unavailable">Couldn’t load the bus map</string>
+    <string name="retry">Try again</string>
+    <string name="connection_hint">Check your internet connection and try again.</string>
+    <string name="open_browser">Open in browser</string>
+    <string name="no_browser">No app is available to open this link.</string>
+    <string name="location_settings_title">Allow the map to find you?</string>
+    <string name="location_settings_hint">Open app settings and choose Location under Permissions. You can also keep browsing the map.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="keep_browsing">Keep browsing</string>
+    <style name="MapTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/map_frame</item>
+        <item name="android:colorAccent">#97113E</item>
+        <item name="android:statusBarColor">@color/map_frame</item>
+        <item name="android:navigationBarColor">@color/map_frame</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
