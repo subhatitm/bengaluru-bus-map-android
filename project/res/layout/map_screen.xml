@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/safe_area"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/map_frame">
+    <FrameLayout
+        android:id="@+id/map_host"
+        android:layout_width="match_parent" android:layout_height="match_parent" />
+    <ScrollView
+        android:id="@+id/connection_error"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="@color/page_background"
+        android:fillViewport="true" android:visibility="gone">
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center" android:padding="24dp">
+            <TextView
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:gravity="center" android:text="@string/map_unavailable"
+                android:textColor="@color/ink" android:textSize="22sp" />
+            <TextView
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:gravity="center"
+                android:text="@string/connection_hint" android:textColor="@color/ink"
+                android:textSize="16sp" />
+            <Button
+                android:id="@+id/retry" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                android:text="@string/retry" android:textAllCaps="false" />
+            <Button
+                android:id="@+id/open_browser" style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/open_browser" android:textAllCaps="false" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>
