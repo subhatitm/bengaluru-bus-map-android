@@ -1,24 +1,39 @@
 # Bengaluru Bus Map for Android
 
-[Download the signed Android APK](downloads/Bengaluru-Bus-Map.apk?raw=true)
+**[Download the latest signed APK](https://github.com/subhatitm/bengaluru-bus-map-android/releases/latest/download/Bengaluru-Bus-Map.apk)** · [All releases](https://github.com/subhatitm/bengaluru-bus-map-android/releases)
 
-This unofficial Android app opens the original [reclaim.city Bengaluru BMTC map](https://maps.reclaim.city/bmtc/) in Android System WebView. Reclaim.city supplies the interface, route search and live bus data. The app requests foreground location when the map asks to locate you.
+This unofficial Android app opens [reclaim.city’s Bengaluru BMTC map](https://maps.reclaim.city/bmtc/) in Android System WebView. Reclaim.city supplies the interface, route search and live bus data.
 
-## Install
+## Install or update
 
-Download the APK, open it from Downloads and tap **Install**. You can forward the downloaded file to another Android user. Version 1.0 requires Android 6.0 (API 23) or later. Live bus tracking needs internet access.
+Open the downloaded APK and tap **Install** or **Update**. Version 1.1 uses the same signing key as 1.0 and supports Android 6.0 (API 23) and later. The live map needs an internet connection.
 
-The SHA-256 checksum of the signed file is `3f0accfe47066bea055d1fe5bb666f11f16c5b5308a311863325f88efe4c9039`. Signature verification, installation and activity launch were checked on an Android 15 emulator. The emulator timed out loading the map, so live rendering and the location prompt still need an on-device check.
+| Version | APK download |
+| --- | --- |
+| 1.1 | [Download version 1.1](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.1/Bengaluru-Bus-Map.apk) |
+| 1.0 | [Download version 1.0](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.0/Bengaluru-Bus-Map.apk) |
+
+A [copy of the current APK](downloads/Bengaluru-Bus-Map.apk?raw=true) is also stored with the source. See the [change history](CHANGELOG.md) for differences between versions.
+
+SHA-256 of version 1.1 is `add7dd31d72820e4dc161659e784b1e46ff49ac0f9a620c6b792885f1c849df4`.
+
+## Find your location
+
+Tap the map’s crosshair and grant foreground location access. You can choose approximate location. If the phone needs a settings change, Google Play services offers a system dialog. Accepting resumes the map’s location request. Declining leaves the map available for browsing and you can try the crosshair again later. The wording of the buttons depends on your device and language.
+
+The app checks a high-accuracy request with a five-second interval and verifies Google Location Accuracy. Android System WebView delivers positions to the map. On phones without compatible Google Play services, the app can use an already-enabled Android location provider.
 
 ## Build from source
 
-On Linux or WSL, use Bash, a JDK 21, the `zip` command, Android SDK Platform 36 and Android SDK Build Tools 36.0.0. Set `ANDROID_HOME` to your SDK directory and run:
+Install JDK 17, Android SDK Platform 36 and Android SDK Build Tools 36.0.0. Point `ANDROID_HOME` at the SDK or open this directory in Android Studio. On Linux, macOS or WSL, run the following in the project directory.
 
 ```sh
 bash build.sh
 ```
 
-The script produces `build/Bengaluru-Bus-Map-unsigned.apk`. To install a local build, sign it with your own Android keystore:
+The unsigned APK is written to `build/Bengaluru-Bus-Map-unsigned.apk`. On Windows, `gradlew.bat assembleRelease` produces the unsigned APK in `build/outputs/apk/release/`.
+
+To install your own build, sign it with your Android keystore.
 
 ```sh
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
@@ -27,4 +42,14 @@ The script produces `build/Bengaluru-Bus-Map-unsigned.apk`. To install a local b
     build/Bengaluru-Bus-Map-unsigned.apk
 ```
 
-Android requires the same signing key for an in-place app update. The signed download above uses the original release key.
+## Test
+
+Run the location regression suite and Android lint from the project directory. On Windows, use `gradlew.bat` in place of `bash gradlew`.
+
+```sh
+bash gradlew testDebugUnitTest lintRelease
+```
+
+## License and attribution
+
+The original Android wrapper, resources and tests are available under the [MIT license](LICENSE). The hosted map and transit data are supplied by reclaim.city. Google Play services, AndroidX, Kotlin and the Gradle wrapper have their own [third-party notices](licenses/THIRD_PARTY_NOTICES.txt). Version 1.1 includes these notices and license texts inside the APK.
