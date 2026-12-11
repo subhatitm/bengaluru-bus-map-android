@@ -3,6 +3,15 @@ plugins {
     id 'org.jetbrains.kotlin.android' version '2.1.21'
 }
 
+def legalAssets = layout.buildDirectory.dir('generated/legalAssets')
+def prepareLegalAssets = tasks.register('prepareLegalAssets', Sync) {
+    into legalAssets
+    into('licenses') {
+        from 'LICENSE'
+        from 'licenses'
+    }
+}
+
 android {
     namespace 'city.bengaluru.mapviewer'
     compileSdk 36
@@ -20,7 +29,10 @@ android {
         manifest.srcFile 'project/AndroidManifest.xml'
         java.srcDirs = ['project/src']
         res.srcDirs = ['project/res']
+        assets.srcDir legalAssets
     }
+
+    testOptions.unitTests.includeAndroidResources = true
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -34,18 +46,33 @@ android {
     }
 }
 
+tasks.named('preBuild') { dependsOn prepareLegalAssets }
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
+configurations {
+    mockitoAgent
+}
+
+def mockito = 'org.mockito:mockito-core:5.14.2'
 dependencies {
     implementation 'androidx.activity:activity:1.10.1'
     implementation 'com.google.android.gms:play-services-location:21.3.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation mockito
+    mockitoAgent(mockito) { transitive = false }
     constraints {
         implementation('androidx.fragment:fragment:1.8.9') {
             because 'Play services brings an older Fragment library that predates Activity Results'
         }
     }
+}
+
+tasks.withType(Test).configureEach {
+    jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}"
 }
