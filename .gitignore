@@ -1,0 +1,6 @@
+/build/
+/signing/
+/local.properties
+*.jks
+*.keystore
+*.p12
