@@ -11,7 +11,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.GeolocationPermissions;
@@ -109,17 +108,9 @@ public final class MapActivity extends MapLocationSettingsActivity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        // PERFORMANCE: Enable hardware acceleration layer for WebView
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            map.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        }
-
-        // PERFORMANCE: Configure cache - use default disk cache, enable cache-first loading
-        settings.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
-        settings.setGeolocationDatabasePath(getFilesDir().getAbsolutePath());
-
-        // PERFORMANCE: Disable dangerous/unnecessary WebView features
+        // Disable dangerous/unnecessary WebView features
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
 
@@ -141,24 +132,10 @@ public final class MapActivity extends MapLocationSettingsActivity {
                     || "maps.reclaim.city:443".equalsIgnoreCase(authority));
     }
 
-    // Check if URL is from an allowed tile/CDN host (for satellite imagery, etc.)
-    private static boolean isAllowedTileHost(String url) {
-        if (url == null) return false;
-        Uri uri = Uri.parse(url);
-        String authority = uri.getEncodedAuthority();
-        if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
-        return "cdn.jsdelivr.net".equalsIgnoreCase(authority)
-            || "tiles.openfreemap.org".equalsIgnoreCase(authority)
-            || "server.arcgisonline.com".equalsIgnoreCase(authority);
-    }
-
     private void loadMap() {
         if (map == null && !createMap()) return;
         errorPanel.setVisibility(View.GONE);
         map.setVisibility(View.VISIBLE);
-
-        // PERFORMANCE: Use cache-first mode for instant render on repeat visits
-        map.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
         map.loadUrl(retryUrl);
     }
 
@@ -195,32 +172,11 @@ public final class MapActivity extends MapLocationSettingsActivity {
             return true;
         }
 
-        @Override
-        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            String url = request.getUrl().toString();
-            // Allow trusted origin + allowed tile/CDN hosts; block everything else
-            if (!trusted(url) && !isAllowedTileHost(url) && !url.startsWith("data:") && !url.startsWith("blob:")) {
-                return new WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
-            }
-            return super.shouldInterceptRequest(view, request);
-        }
-
-        @SuppressWarnings("deprecation")
-        @Override
-        public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
-            if (!trusted(url) && !isAllowedTileHost(url) && !url.startsWith("data:") && !url.startsWith("blob:")) {
-                return new WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
-            }
-            return super.shouldInterceptRequest(view, url);
-        }
-
         @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
             clearLocationRequests();
             if (trusted(url)) retryUrl = url;
             errorPanel.setVisibility(View.GONE);
             view.setVisibility(View.VISIBLE);
-            // After initial load, switch to normal cache mode for subsequent navigations
-            view.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
             // Re-apply satellite layer if enabled
             if (isSatelliteEnabled) {
                 view.post(() -> injectSatelliteLayer(view, true));
@@ -258,6 +214,7 @@ public final class MapActivity extends MapLocationSettingsActivity {
             }
             pending.add(new PendingLocation(origin, callback));
             if (hasLocation()) {
+                getPreferences(MODE_PRIVATE).edit().remove(MAP_SETTINGS).apply();
                 checkMapLocationSettings();
                 return;
             }

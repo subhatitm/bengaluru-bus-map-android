@@ -29,9 +29,8 @@ public class MapActivityTest {
 
     @Test
     public void testStartupNoBackgroundWebView() {
-        // Verify MapApplication.onCreate doesn't create WebView on background thread
-        MapApplication app = (MapApplication) activity.getApplication();
-        assertNotNull(app);
+        // Verify application is created without MapApplication
+        assertNotNull(activity.getApplication());
         // No exception should be thrown during startup
         assertTrue(true);
     }
@@ -44,23 +43,6 @@ public class MapActivityTest {
         assertFalse(MapActivity.trusted("https://evil.com/bmtc/"));
         assertFalse(MapActivity.trusted("https://maps.reclaim.city.evil.com/bmtc/"));
         assertFalse(MapActivity.trusted(null));
-    }
-
-    @Test
-    public void testAllowedTileHosts() throws Exception {
-        // Use reflection to test private method
-        Method method = MapActivity.class.getDeclaredMethod("isAllowedTileHost", String.class);
-        method.setAccessible(true);
-
-        // Allowed hosts
-        assertTrue((Boolean) method.invoke(null, "https://cdn.jsdelivr.net/npm/maplibre-gl@latest/dist/maplibre-gl.css"));
-        assertTrue((Boolean) method.invoke(null, "https://tiles.openfreemap.org/tiles/0/0/0.png"));
-        assertTrue((Boolean) method.invoke(null, "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/0/0/0"));
-
-        // Disallowed hosts
-        assertFalse((Boolean) method.invoke(null, "https://evil.com/tile.png"));
-        assertFalse((Boolean) method.invoke(null, "http://cdn.jsdelivr.net/tile.png")); // not HTTPS
-        assertFalse((Boolean) method.invoke(null, (Object) null));
     }
 
     @Test

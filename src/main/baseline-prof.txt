@@ -2,10 +2,9 @@
 # Covers cold startup to interactive WebView
 
 HSPLandroidx/activity/ComponentActivity;->onCreate(Landroid/os/Bundle;)V
-HSPLcity/bengaluru/mapviewer/MapActivity;->onCreate(Landroid/os/Bundle;)V
-HSPLcity/bengaluru/mapviewer/MapActivity;->createMap()Z
-HSPLcity/bengaluru/mapviewer/MapActivity;->loadMap()V
-HSPLcity/bengaluru/mapviewer/MapApplication;->onCreate()V
+HLcity/bengaluru/mapviewer/MapActivity;->onCreate(Landroid/os/Bundle;)V
+HLcity/bengaluru/mapviewer/MapActivity;->createMap()Z
+HLcity/bengaluru/mapviewer/MapActivity;->loadMap()V
 HSPLandroid/webkit/WebView;-><init>(Landroid/content/Context;)V
 HSPLandroid/webkit/WebView;->loadUrl(Ljava/lang/String;)V
 HSPLandroid/webkit/WebView;->setWebViewClient(Landroid/webkit/WebViewClient;)V
