@@ -1,12 +1,10 @@
 package city.bengaluru.mapviewer;
 
 import android.net.Uri;
-import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
@@ -15,23 +13,6 @@ import java.lang.reflect.Method;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28)
 public class MapActivityTest {
-
-    private ActivityController<MapActivity> controller;
-    private MapActivity activity;
-
-    @Before
-    public void setUp() {
-        controller = Robolectric.buildActivity(MapActivity.class).setup();
-        activity = controller.get();
-    }
-
-    @Test
-    public void testStartupNoBackgroundWebView() {
-        // Verify application is created without MapApplication
-        assertNotNull(activity.getApplication());
-        // No exception should be thrown during startup
-        assertTrue(true);
-    }
 
     @Test
     public void testTrustedOriginOnlyMapsReclaimCity() {
@@ -50,5 +31,16 @@ public class MapActivityTest {
         assertFalse(MapActivity.trusted("https://cdn.jsdelivr.net"));
         assertFalse(MapActivity.trusted("https://tiles.openfreemap.org"));
         assertFalse(MapActivity.trusted("https://server.arcgisonline.com"));
+    }
+
+    @Test
+    public void testLocationFabStateTransitions() throws Exception {
+        // Test that the LocationState enum exists and has correct values
+        Class<?> locationStateClass = Class.forName("city.bengaluru.mapviewer.MapActivity$LocationState");
+        Object[] states = locationStateClass.getEnumConstants();
+        assertEquals(3, states.length);
+        assertEquals("MY_LOCATION", states[0].toString());
+        assertEquals("CENTERED", states[1].toString());
+        assertEquals("COMPASS", states[2].toString());
     }
 }

@@ -33,4 +33,16 @@
                 android:text="@string/open_browser" android:textAllCaps="false" />
         </LinearLayout>
     </ScrollView>
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/location_fab"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:contentDescription="@string/location_fab_desc"
+        android:src="@drawable/ic_my_location"
+        android:backgroundTint="@color/location_fab_bg"
+        android:tint="@color/location_fab_tint"
+        android:elevation="6dp"
+        android:stateListAnimator="@animator/location_fab_state_list_animator" />
 </FrameLayout>
