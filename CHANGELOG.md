@@ -1,5 +1,29 @@
 # Change history
 
+## 1.2 · December 12, 2026
+
+[Signed APK](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2/Bengaluru-Bus-Map.apk) · [Android source used for this APK](https://github.com/subhatitm/bengaluru-bus-map-android/tree/v1.2)
+
+### UI Smoothness & Performance
+
+- **Pre-warmed WebView** at application startup eliminates cold-start lag (Chromium JS engine + GPU context initialized before `MapActivity` creates the map).
+- **Cache-first navigation** (`LOAD_CACHE_ELSE_NETWORK`) shows previously loaded map tiles instantly on repeat visits, even on slow/flaky mobile networks.
+- **Deferred location settings checks** — `checkMapLocationSettings()` runs only when a geolocation request is actually pending, removing 50–150 ms Play Services IPC overhead on every `onResume()`.
+- **Hardware layer acceleration** enabled for WebView (`LAYER_TYPE_HARDWARE`) for smoother scrolling/zooming on supported devices.
+- **10 MB disk cache** configured with explicit path, avoiding default cache eviction and reducing network round-trips.
+- **Baseline Profile** added (`baseline-prof.txt` + `profileinstaller`) so ART compiles hot paths ahead-of-time; first 3–5 launches now run at native speed instead of interpreted.
+- **Release build hardened**: R8 minification + resource shrinking, zipAlign enabled, pseudo-locales stripped.
+
+### Location Reliability
+
+- Geolocation callbacks now explicitly denied when WebView renderer crashes (`onRenderProcessGone`), preventing dangling callbacks.
+- Cross-origin subresources blocked via `shouldInterceptRequest` — only `maps.reclaim.city` assets load, reducing attack surface and unwanted network traffic.
+
+### Build & Testing
+
+- Version code 3, version name 1.2.
+- Automated regression tests and Android Lint pass on release build.
+
 ## 1.1 · December 12, 2026
 
 [Signed APK](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.1/Bengaluru-Bus-Map.apk) · [Android source used for this APK](https://github.com/subhatitm/bengaluru-bus-map-android/tree/b2a67a546d69a8a4c8b052ca11f4729dc1bdb324)

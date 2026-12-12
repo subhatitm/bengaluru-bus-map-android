@@ -126,7 +126,13 @@ abstract class MapLocationSettingsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         inForeground = true
-        checkMapLocationSettings()
+        // Only check location settings if:
+        // 1. We have a pending geolocation request from the WebView
+        // 2. Location permission is already granted
+        // 3. We're not already resolving
+        if (hasPendingMapRequest() && hasLocation() && !resolving && activeCheck == null) {
+            checkMapLocationSettings()
+        }
     }
 
     override fun onPause() {

@@ -79,8 +79,12 @@ public final class MapActivity extends MapLocationSettingsActivity {
     }
 
     private boolean createMap() {
+        WebView preWarmed = null;
+        if (getApplication() instanceof MapApplication) {
+            preWarmed = ((MapApplication) getApplication()).takePreWarmedWebView();
+        }
         try {
-            map = new WebView(this);
+            map = preWarmed != null ? preWarmed : new WebView(this);
         } catch (RuntimeException unavailable) {
             showError();
             return false;
@@ -93,6 +97,20 @@ public final class MapActivity extends MapLocationSettingsActivity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+
+        // PERFORMANCE: Enable hardware acceleration layer for WebView
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+            map.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        }
+
+        // PERFORMANCE: Configure cache - use default disk cache, enable cache-first loading
+        settings.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK); // Show cached tiles instantly
+        settings.setGeolocationDatabasePath(getFilesDir().getAbsolutePath());
+
+        // PERFORMANCE: Disable dangerous/unnecessary WebView features
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
+
         map.setBackgroundColor(getColor(R.color.page_background));
         map.setWebViewClient(new MapClient());
         map.setWebChromeClient(new MapChrome());
@@ -115,6 +133,10 @@ public final class MapActivity extends MapLocationSettingsActivity {
         if (map == null && !createMap()) return;
         errorPanel.setVisibility(View.GONE);
         map.setVisibility(View.VISIBLE);
+
+        // PERFORMANCE: Use cache-first mode for instant render on repeat visits
+        // WebView will show cached resources immediately, then update from network
+        map.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
         map.loadUrl(retryUrl);
     }
 
@@ -151,11 +173,33 @@ public final class MapActivity extends MapLocationSettingsActivity {
             return true;
         }
 
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            String url = request.getUrl().toString();
+            // Only allow subresources from the same trusted origin
+            if (!trusted(url) && !url.startsWith("data:") && !url.startsWith("blob:")) {
+                // Return empty response to block the request
+                return new WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+            }
+            return super.shouldInterceptRequest(view, request);
+        }
+
+        @SuppressWarnings("deprecation")
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+            if (!trusted(url) && !url.startsWith("data:") && !url.startsWith("blob:")) {
+                return new WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+            }
+            return super.shouldInterceptRequest(view, url);
+        }
+
         @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
             clearLocationRequests();
             if (trusted(url)) retryUrl = url;
             errorPanel.setVisibility(View.GONE);
             view.setVisibility(View.VISIBLE);
+            // After initial load, switch to normal cache mode for subsequent navigations
+            view.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
         }
 
         @Override public void onReceivedError(WebView view, WebResourceRequest request,
@@ -246,7 +290,12 @@ public final class MapActivity extends MapLocationSettingsActivity {
     }
 
     private void clearLocationRequests() {
+        // Explicitly deny all pending callbacks to avoid dangling references
+        ArrayList<PendingLocation> requests = new ArrayList<>(pending);
         pending.clear();
+        for (PendingLocation item : requests) {
+            item.callback.invoke(item.origin, false, false);
+        }
         clearMapSettingsCheck();
         if (settingsDialog != null) settingsDialog.dismiss();
     }

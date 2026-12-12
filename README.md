@@ -2,20 +2,21 @@
 
 **[Download the latest signed APK](https://github.com/subhatitm/bengaluru-bus-map-android/releases/latest/download/Bengaluru-Bus-Map.apk)** · [All releases](https://github.com/subhatitm/bengaluru-bus-map-android/releases)
 
-This unofficial Android app opens [reclaim.city’s Bengaluru BMTC map](https://maps.reclaim.city/bmtc/) in Android System WebView. Reclaim.city supplies the interface, route search and live bus data.
+This unofficial Android app opens [reclaim.city's Bengaluru BMTC map](https://maps.reclaim.city/bmtc/) in Android System WebView. Reclaim.city supplies the interface, route search and live bus data.
 
 ## Install or update
 
-Open the downloaded APK and tap **Install** or **Update**. Version 1.1 uses the same signing key as 1.0 and supports Android 6.0 (API 23) and later. The live map needs an internet connection.
+Open the downloaded APK and tap **Install** or **Update**. Version 1.2 uses the same signing key as 1.1 and supports Android 6.0 (API 23) and later. The live map needs an internet connection.
 
 | Version | APK download |
 | --- | --- |
+| 1.2 | [Download version 1.2](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2/Bengaluru-Bus-Map.apk) |
 | 1.1 | [Download version 1.1](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.1/Bengaluru-Bus-Map.apk) |
 | 1.0 | [Download version 1.0](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.0/Bengaluru-Bus-Map.apk) |
 
 A [copy of the current APK](downloads/Bengaluru-Bus-Map.apk?raw=true) is also stored with the source. See the [change history](CHANGELOG.md) for differences between versions.
 
-SHA-256 of version 1.1 is `add7dd31d72820e4dc161659e784b1e46ff49ac0f9a620c6b792885f1c849df4`.
+SHA-256 of version 1.2 will be published with the release.
 
 ## Find your location
 
