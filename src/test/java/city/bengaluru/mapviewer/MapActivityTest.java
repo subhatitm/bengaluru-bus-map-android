@@ -1,7 +1,5 @@
 package city.bengaluru.mapviewer;
 
-import android.app.Activity;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import org.junit.Before;
 import org.junit.Test;
@@ -52,18 +50,5 @@ public class MapActivityTest {
         assertFalse(MapActivity.trusted("https://cdn.jsdelivr.net"));
         assertFalse(MapActivity.trusted("https://tiles.openfreemap.org"));
         assertFalse(MapActivity.trusted("https://server.arcgisonline.com"));
-    }
-
-    @Test
-    public void testSatellitePreferencePersists() throws Exception {
-        SharedPreferences prefs = activity.getPreferences(Activity.MODE_PRIVATE);
-        prefs.edit().putBoolean("satellite_enabled", true).apply();
-
-        // Recreate activity to simulate rotation/restart
-        controller.pause().stop().destroy();
-        controller = Robolectric.buildActivity(MapActivity.class).setup();
-        activity = controller.get();
-
-        assertTrue(activity.getPreferences(Activity.MODE_PRIVATE).getBoolean("satellite_enabled", false));
     }
 }

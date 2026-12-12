@@ -4,7 +4,7 @@
     <color name="page_background">#F4F1EE</color>
     <color name="ink">#231B1E</color>
     <string name="app_name">Bengaluru Bus Map</string>
-    <string name="map_unavailable">Couldn\'t load the bus map</string>
+    <string name="map_unavailable">Couldn\u0027t load the bus map</string>
     <string name="retry">Try again</string>
     <string name="connection_hint">Check your internet connection and try again.</string>
     <string name="open_browser">Open in browser</string>
@@ -16,9 +16,6 @@
     <string name="browse_without_location">You can keep browsing the bus map without your location.</string>
     <string name="location_unavailable">Location is unavailable. You can still browse the bus map.</string>
     <string name="google_accuracy_off">Google Location Accuracy is off. You can still browse the bus map.</string>
-    <string name="satellite_toggle_desc">Toggle satellite view</string>
-    <string name="satellite_on">Satellite view on</string>
-    <string name="satellite_off">Satellite view off</string>
     <style name="MapTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/map_frame</item>
         <item name="android:colorAccent">#97113E</item>

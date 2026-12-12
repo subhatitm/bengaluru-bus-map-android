@@ -33,17 +33,4 @@
                 android:text="@string/open_browser" android:textAllCaps="false" />
         </LinearLayout>
     </ScrollView>
-    <ImageButton
-        android:id="@+id/satellite_toggle"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="88dp"
-        android:background="@drawable/bg_satellite_toggle"
-        android:contentDescription="@string/satellite_toggle_desc"
-        android:elevation="6dp"
-        android:padding="12dp"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_layers" />
 </FrameLayout>

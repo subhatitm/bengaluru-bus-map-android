@@ -1,5 +1,25 @@
 # Change history
 
+## 1.3 · December 12, 2026
+
+[Signed APK](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.3/Bengaluru-Bus-Map.apk) · [Android source used for this APK](https://github.com/subhatitm/bengaluru-bus-map-android/tree/v1.3)
+
+### Satellite View Integration
+
+- **Integrated Satellite toggle into web map's Layers menu**: Removed the separate native Android button. The "Satellite" option now appears inside the web map's existing Layers menu (`#layer-menu`), right below "Dark map" and above "Dashboard", matching the existing button styling.
+- **Real-time Satellite layer injection**: JavaScript injected via `onPageFinished` polls for `window.map` and `#layer-menu`, creates a native-styled button with SVG icon, and injects the Esri World Imagery raster source/layer before the first `symbol` layer (so bus routes, live buses, stops, and labels stay on top).
+- **Real-time toggle with persistence**: Button click toggles the layer visibility immediately via `setLayoutProperty('visibility', 'visible'/'none')` and `triggerRepaint()`. State is saved to `localStorage` (`busmapSatellite`) and restored on subsequent visits.
+- **Style load resilience**: Listens for `style.load` event to re-apply satellite layer when the map style reloads, with immediate retry if style isn't ready yet.
+
+### Cleanup
+
+- Removed separate native Android Satellite button (`satellite_toggle` ImageButton, `bg_satellite_toggle.xml`, `ic_layers.xml`, `PREFS_SATELLITE` SharedPreferences key, `toggleSatellite()`, `injectSatelliteLayer()`).
+- Removed v1.2.1 release artifacts and references.
+
+### Build
+
+- Version code 6, version name 1.3.
+
 ## 1.2.2 · December 12, 2026
 
 [Signed APK](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2.2/Bengaluru-Bus-Map.apk) · [Android source used for this APK](https://github.com/subhatitm/bengaluru-bus-map-android/tree/v1.2.2)

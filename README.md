@@ -6,19 +6,19 @@ This unofficial Android app opens [reclaim.city's Bengaluru BMTC map](https://ma
 
 ## Install or update
 
-Open the downloaded APK and tap **Install** or **Update**. Version 1.2.2 uses a new signing key (PKCS12, RSA 2048); users upgrading from 1.2 or earlier must **uninstall the old version first**. The live map needs an internet connection.
+Open the downloaded APK and tap **Install** or **Update**. Version 1.3 uses the same signing key as 1.2.2 and supports Android 6.0 (API 23) and later. The live map needs an internet connection.
 
 | Version | APK download |
 | --- | --- |
+| 1.3 | [Download version 1.3](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.3/Bengaluru-Bus-Map.apk) |
 | 1.2.2 | [Download version 1.2.2](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2.2/Bengaluru-Bus-Map.apk) |
-| 1.2.1 | [Download version 1.2.1](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2.1/Bengaluru-Bus-Map.apk) |
 | 1.2 | [Download version 1.2](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2/Bengaluru-Bus-Map.apk) |
 | 1.1 | [Download version 1.1](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.1/Bengaluru-Bus-Map.apk) |
 | 1.0 | [Download version 1.0](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.0/Bengaluru-Bus-Map.apk) |
 
 See the [change history](CHANGELOG.md) for differences between versions.
 
-SHA-256 of version 1.2.2 will be published with the release.
+SHA-256 of version 1.3 will be published with the release.
 
 ## Find your location
 
@@ -28,7 +28,7 @@ The app checks a high-accuracy request with a five-second interval and verifies 
 
 ### Satellite View
 
-Tap the layers button (top-right) to toggle satellite imagery (Esri World Imagery) on/off. The satellite layer is rendered below bus routes and street labels so they remain visible. Your preference is saved and restored on app restart.
+Tap the map's **Layers** button and toggle **Satellite** in the menu. The satellite layer is rendered below bus routes and street labels so they remain visible. Your preference is saved and restored on app restart.
 
 ## Build from source
 
