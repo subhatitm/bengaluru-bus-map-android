@@ -5,11 +5,13 @@ import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.GeolocationPermissions;
@@ -23,6 +25,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import java.util.ArrayList;
@@ -30,6 +33,7 @@ import java.util.ArrayList;
 public final class MapActivity extends MapLocationSettingsActivity {
     private static final String HOME_URL = "https://maps.reclaim.city/bmtc/";
     private static final String MAP_SETTINGS = "map_location_blocked";
+    private static final String PREFS_SATELLITE = "satellite_enabled";
     private static final int REQUEST_LOCATION = 41;
     private static final int OPEN_SETTINGS = 42;
 
@@ -37,6 +41,9 @@ public final class MapActivity extends MapLocationSettingsActivity {
     private View errorPanel;
     private WebView map;
     private String retryUrl = HOME_URL;
+    private ImageButton satelliteToggle;
+    private SharedPreferences prefs;
+    private boolean isSatelliteEnabled = false;
 
     private final ArrayList<PendingLocation> pending = new ArrayList<>();
     private boolean requestingLocation;
@@ -64,6 +71,15 @@ public final class MapActivity extends MapLocationSettingsActivity {
         findViewById(R.id.retry).setOnClickListener(v -> loadMap());
         findViewById(R.id.open_browser).setOnClickListener(v -> openExternal(Uri.parse(retryUrl)));
 
+        // Initialize satellite toggle
+        prefs = getPreferences(MODE_PRIVATE);
+        isSatelliteEnabled = prefs.getBoolean(PREFS_SATELLITE, false);
+        satelliteToggle = findViewById(R.id.satellite_toggle);
+        if (satelliteToggle != null) {
+            satelliteToggle.setSelected(isSatelliteEnabled);
+            satelliteToggle.setOnClickListener(v -> toggleSatellite());
+        }
+
         if (state != null && trusted(state.getString("map_url"))) {
             retryUrl = state.getString("map_url");
         }
@@ -79,12 +95,8 @@ public final class MapActivity extends MapLocationSettingsActivity {
     }
 
     private boolean createMap() {
-        WebView preWarmed = null;
-        if (getApplication() instanceof MapApplication) {
-            preWarmed = ((MapApplication) getApplication()).takePreWarmedWebView();
-        }
         try {
-            map = preWarmed != null ? preWarmed : new WebView(this);
+            map = new WebView(this);
         } catch (RuntimeException unavailable) {
             showError();
             return false;
@@ -104,7 +116,7 @@ public final class MapActivity extends MapLocationSettingsActivity {
         }
 
         // PERFORMANCE: Configure cache - use default disk cache, enable cache-first loading
-        settings.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK); // Show cached tiles instantly
+        settings.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
         settings.setGeolocationDatabasePath(getFilesDir().getAbsolutePath());
 
         // PERFORMANCE: Disable dangerous/unnecessary WebView features
@@ -129,13 +141,23 @@ public final class MapActivity extends MapLocationSettingsActivity {
                     || "maps.reclaim.city:443".equalsIgnoreCase(authority));
     }
 
+    // Check if URL is from an allowed tile/CDN host (for satellite imagery, etc.)
+    private static boolean isAllowedTileHost(String url) {
+        if (url == null) return false;
+        Uri uri = Uri.parse(url);
+        String authority = uri.getEncodedAuthority();
+        if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
+        return "cdn.jsdelivr.net".equalsIgnoreCase(authority)
+            || "tiles.openfreemap.org".equalsIgnoreCase(authority)
+            || "server.arcgisonline.com".equalsIgnoreCase(authority);
+    }
+
     private void loadMap() {
         if (map == null && !createMap()) return;
         errorPanel.setVisibility(View.GONE);
         map.setVisibility(View.VISIBLE);
 
         // PERFORMANCE: Use cache-first mode for instant render on repeat visits
-        // WebView will show cached resources immediately, then update from network
         map.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
         map.loadUrl(retryUrl);
     }
@@ -176,9 +198,8 @@ public final class MapActivity extends MapLocationSettingsActivity {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             String url = request.getUrl().toString();
-            // Only allow subresources from the same trusted origin
-            if (!trusted(url) && !url.startsWith("data:") && !url.startsWith("blob:")) {
-                // Return empty response to block the request
+            // Allow trusted origin + allowed tile/CDN hosts; block everything else
+            if (!trusted(url) && !isAllowedTileHost(url) && !url.startsWith("data:") && !url.startsWith("blob:")) {
                 return new WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
             }
             return super.shouldInterceptRequest(view, request);
@@ -187,7 +208,7 @@ public final class MapActivity extends MapLocationSettingsActivity {
         @SuppressWarnings("deprecation")
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
-            if (!trusted(url) && !url.startsWith("data:") && !url.startsWith("blob:")) {
+            if (!trusted(url) && !isAllowedTileHost(url) && !url.startsWith("data:") && !url.startsWith("blob:")) {
                 return new WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
             }
             return super.shouldInterceptRequest(view, url);
@@ -200,6 +221,10 @@ public final class MapActivity extends MapLocationSettingsActivity {
             view.setVisibility(View.VISIBLE);
             // After initial load, switch to normal cache mode for subsequent navigations
             view.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+            // Re-apply satellite layer if enabled
+            if (isSatelliteEnabled) {
+                view.post(() -> injectSatelliteLayer(view, true));
+            }
         }
 
         @Override public void onReceivedError(WebView view, WebResourceRequest request,
@@ -252,7 +277,6 @@ public final class MapActivity extends MapLocationSettingsActivity {
 
         @Override public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
             if (trusted(url) && "User denied Geolocation".equalsIgnoreCase(message)) {
-                // The map reports the same denial that Android has already handled.
                 result.confirm();
                 return true;
             }
@@ -290,7 +314,6 @@ public final class MapActivity extends MapLocationSettingsActivity {
     }
 
     private void clearLocationRequests() {
-        // Explicitly deny all pending callbacks to avoid dangling references
         ArrayList<PendingLocation> requests = new ArrayList<>(pending);
         pending.clear();
         for (PendingLocation item : requests) {
@@ -344,6 +367,24 @@ public final class MapActivity extends MapLocationSettingsActivity {
             if (granted) checkMapLocationSettings();
             else answerLocation(false);
         }
+    }
+
+    private void toggleSatellite() {
+        isSatelliteEnabled = !isSatelliteEnabled;
+        prefs.edit().putBoolean(PREFS_SATELLITE, isSatelliteEnabled).apply();
+        if (satelliteToggle != null) {
+            satelliteToggle.setSelected(isSatelliteEnabled);
+        }
+        if (map != null) {
+            injectSatelliteLayer(map, isSatelliteEnabled);
+        }
+    }
+
+    private void injectSatelliteLayer(WebView webView, boolean enable) {
+        String js = enable
+            ? "(function() { try { if (window.map && window.maplibregl) { var style = window.map.getStyle(); if (style) { var sources = style.sources; var hasSatellite = sources['satellite']; if (!hasSatellite) { window.map.addSource('satellite', { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' }); window.map.addLayer({ id: 'satellite-layer', type: 'raster', source: 'satellite' }, 'road-label'); } } } } catch (e) { console.log('Satellite toggle error:', e); } })();"
+            : "(function() { try { if (window.map && window.maplibregl) { var style = window.map.getStyle(); if (style && style.sources['satellite']) { window.map.removeLayer('satellite-layer'); window.map.removeSource('satellite'); } } } catch (e) { console.log('Satellite toggle error:', e); } })();";
+        webView.evaluateJavascript(js, null);
     }
 
     private void navigateBack() {

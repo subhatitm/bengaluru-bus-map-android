@@ -6,23 +6,28 @@ This unofficial Android app opens [reclaim.city's Bengaluru BMTC map](https://ma
 
 ## Install or update
 
-Open the downloaded APK and tap **Install** or **Update**. Version 1.2 uses the same signing key as 1.1 and supports Android 6.0 (API 23) and later. The live map needs an internet connection.
+Open the downloaded APK and tap **Install** or **Update**. Version 1.2.1 uses the same signing key as 1.2 and supports Android 6.0 (API 23) and later. The live map needs an internet connection.
 
 | Version | APK download |
 | --- | --- |
+| 1.2.1 | [Download version 1.2.1](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2.1/Bengaluru-Bus-Map.apk) |
 | 1.2 | [Download version 1.2](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2/Bengaluru-Bus-Map.apk) |
 | 1.1 | [Download version 1.1](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.1/Bengaluru-Bus-Map.apk) |
 | 1.0 | [Download version 1.0](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.0/Bengaluru-Bus-Map.apk) |
 
-A [copy of the current APK](downloads/Bengaluru-Bus-Map.apk?raw=true) is also stored with the source. See the [change history](CHANGELOG.md) for differences between versions.
+See the [change history](CHANGELOG.md) for differences between versions.
 
-SHA-256 of version 1.2 will be published with the release.
+SHA-256 of version 1.2.1 will be published with the release.
 
 ## Find your location
 
-Tap the map’s crosshair and grant foreground location access. You can choose approximate location. If the phone needs a settings change, Google Play services offers a system dialog. Accepting resumes the map’s location request. Declining leaves the map available for browsing and you can try the crosshair again later. The wording of the buttons depends on your device and language.
+Tap the map's crosshair and grant foreground location access. You can choose approximate location. If the phone needs a settings change, Google Play services offers a system dialog. Accepting resumes the map's location request. Declining leaves the map available for browsing and you can try the crosshair again later. The wording of the buttons depends on your device and language.
 
 The app checks a high-accuracy request with a five-second interval and verifies Google Location Accuracy. Android System WebView delivers positions to the map. On phones without compatible Google Play services, the app can use an already-enabled Android location provider.
+
+### Satellite View
+
+Tap the layers button (top-right) to toggle satellite imagery (Esri World Imagery) on/off. The satellite layer is rendered below bus routes and street labels so they remain visible. Your preference is saved and restored on app restart.
 
 ## Build from source
 
