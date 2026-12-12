@@ -1,0 +1,24 @@
+Bengaluru Bus Map for Android
+
+The MIT license in the repository root covers the project's original Android
+wrapper code and resources. The APK includes a copy in assets/licenses/LICENSE.
+
+AndroidX is developed by the Android Open Source Project.
+https://android.googlesource.com/platform/frameworks/support/+/androidx-main/LICENSE.txt
+
+Kotlin and kotlinx.coroutines are developed by JetBrains and contributors.
+https://github.com/JetBrains/kotlin/blob/master/license/LICENSE.txt
+https://github.com/Kotlin/kotlinx.coroutines/blob/master/LICENSE.txt
+
+These libraries use the Apache License, Version 2.0. The Gradle wrapper used
+to build the app is also distributed under the Apache License, Version 2.0.
+A copy is included in Apache-2.0.txt. The wrapper JAR includes its own license.
+
+Google Play services Location, Base, Basement and Tasks are provided by Google.
+Their published Maven packages reference the Android Software Development Kit
+License Agreement.
+https://developer.android.com/studio/terms
+
+The live Bengaluru BMTC map, its interface and the transit data are hosted
+by reclaim.city. They are loaded from the publisher when the app opens.
+https://maps.reclaim.city/bmtc/

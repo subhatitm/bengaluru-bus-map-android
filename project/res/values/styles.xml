@@ -13,6 +13,9 @@
     <string name="location_settings_hint">Open app settings and choose Location under Permissions. You can also keep browsing the map.</string>
     <string name="open_settings">Open settings</string>
     <string name="keep_browsing">Keep browsing</string>
+    <string name="browse_without_location">You can keep browsing the bus map without your location.</string>
+    <string name="location_unavailable">Location is unavailable. You can still browse the bus map.</string>
+    <string name="google_accuracy_off">Google Location Accuracy is off. You can still browse the bus map.</string>
     <style name="MapTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/map_frame</item>
         <item name="android:colorAccent">#97113E</item>
