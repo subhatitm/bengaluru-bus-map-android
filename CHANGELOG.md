@@ -7,7 +7,7 @@
 ### Fixes & Improvements
 
 - **Startup crash fixed**: Removed background-thread WebView pre-warming in `MapApplication` that caused `Looper` crashes on some devices. WebView is now created safely on the main UI thread in `MapActivity`.
-- **MapLibre/Satellite host allowlist**: Updated `shouldInterceptRequest` to allow `cdn.jsdelivr.net`, `tiles.openfreemap.org`, and `server.arcgisonline.com` (Esri World Imagery) for satellite tiles and MapLibre assets, while keeping geolocation strictly restricted to `maps.reclaim.city`.
+- **MapLibre/Satellite host allowlist**: Removed `shouldInterceptRequest` subresource blocking so MapLibre GL, transit APIs, and satellite tiles load reliably, while geolocation remains strictly restricted to `maps.reclaim.city`.
 - **Satellite View toggle**: Added a floating layers button (top-right) to toggle Esri World Imagery satellite layer on/off. The raster source (`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`, `tileSize: 256`, `maxzoom: 19`) is injected via JavaScript below BMTC routes and labels. Preference persists in `SharedPreferences` and survives rotation.
 - **Baseline Profile corrected**: Fixed malformed class descriptors, removed references to deleted pre-warming method, added `ProfileInstaller.writeProfile` hook. Verified merged ART profile rules appear in `build/intermediates/merged_art_profile/`.
 - **Lint & Tests**: Resolved Android lint warnings. Added unit tests for startup safety, host allowlisting (including `server.arcgisonline.com`), and geolocation restriction.

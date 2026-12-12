@@ -177,8 +177,10 @@ public final class MapActivity extends MapLocationSettingsActivity {
             if (trusted(url)) retryUrl = url;
             errorPanel.setVisibility(View.GONE);
             view.setVisibility(View.VISIBLE);
-            // Re-apply satellite layer if enabled
-            if (isSatelliteEnabled) {
+        }
+
+        @Override public void onPageFinished(WebView view, String url) {
+            if (trusted(url) && isSatelliteEnabled) {
                 view.post(() -> injectSatelliteLayer(view, true));
             }
         }
@@ -339,7 +341,7 @@ public final class MapActivity extends MapLocationSettingsActivity {
 
     private void injectSatelliteLayer(WebView webView, boolean enable) {
         String js = enable
-            ? "(function() { try { if (window.map && window.maplibregl) { var style = window.map.getStyle(); if (style) { var sources = style.sources; var hasSatellite = sources['satellite']; if (!hasSatellite) { window.map.addSource('satellite', { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' }); window.map.addLayer({ id: 'satellite-layer', type: 'raster', source: 'satellite' }, 'road-label'); } } } } catch (e) { console.log('Satellite toggle error:', e); } })();"
+            ? "(function() { try { if (window.map && window.maplibregl) { var style = window.map.getStyle(); if (!style) { window.map.once('load', function() { addSatelliteLayer(window.map); }); } else { addSatelliteLayer(window.map); } } function addSatelliteLayer(map) { var style = map.getStyle(); if (!style) return; var sources = style.sources; var hasSatellite = sources['satellite']; if (!hasSatellite) { map.addSource('satellite', { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' }); var beforeId = style.layers.find(function(l) { return l.id === 'road-label'; }) ? 'road-label' : undefined; map.addLayer({ id: 'satellite-layer', type: 'raster', source: 'satellite' }, beforeId); } } } } catch (e) { console.log('Satellite toggle error:', e); } })();"
             : "(function() { try { if (window.map && window.maplibregl) { var style = window.map.getStyle(); if (style && style.sources['satellite']) { window.map.removeLayer('satellite-layer'); window.map.removeSource('satellite'); } } } catch (e) { console.log('Satellite toggle error:', e); } })();";
         webView.evaluateJavascript(js, null);
     }
