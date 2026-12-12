@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -8,13 +9,17 @@
     <uses-feature android:name="android.hardware.location.network" android:required="false" />
     <application
         android:allowBackup="false"
-        android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/backup_rules"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/MapTheme"
         android:usesCleartextTraffic="false">
+        <!-- Android 13+ opts into predictive back. AndroidX handles back on older devices. -->
         <activity
+            tools:targetApi="33"
+            android:enableOnBackInvokedCallback="true"
             android:name=".MapActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"

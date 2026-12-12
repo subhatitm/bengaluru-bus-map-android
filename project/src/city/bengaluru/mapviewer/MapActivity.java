@@ -1,6 +1,7 @@
 package city.bengaluru.mapviewer;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -50,7 +51,7 @@ public final class MapActivity extends MapLocationSettingsActivity {
         }
         setContentView(R.layout.map_screen);
         if (Build.VERSION.SDK_INT >= 30) {
-            View root = findViewById(R.id.safe_area);
+            View root = findViewById(android.R.id.content);
             root.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets edges = insets.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
@@ -78,6 +79,8 @@ public final class MapActivity extends MapLocationSettingsActivity {
         });
     }
 
+    // MapLibre needs JavaScript. The map uses HTTPS with mixed content and local file access disabled.
+    @SuppressLint("SetJavaScriptEnabled")
     private boolean createMap() {
         try {
             map = new WebView(this);
