@@ -1,23 +1,33 @@
 # Change history
 
+## 1.2.1 · December 12, 2026
+
+[Signed APK](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2.1/Bengaluru-Bus-Map.apk) · [Android source used for this APK](https://github.com/subhatitm/bengaluru-bus-map-android/tree/v1.2.1)
+
+### Fixes & Improvements
+
+- **Startup crash fixed**: Removed background-thread WebView pre-warming in `MapApplication` that caused `Looper` crashes on some devices. WebView is now created safely on the main UI thread in `MapActivity`.
+- **MapLibre/Satellite host allowlist**: Removed `shouldInterceptRequest` subresource blocking so MapLibre GL, transit APIs, and satellite tiles load reliably, while geolocation remains strictly restricted to `maps.reclaim.city`.
+- **Satellite View toggle**: Added a floating layers button (top-right) to toggle Esri World Imagery satellite layer on/off. The raster source (`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`, `tileSize: 256`, `maxzoom: 19`) is injected via JavaScript below BMTC routes and labels. Preference persists in `SharedPreferences` and survives rotation.
+- **Baseline Profile corrected**: Fixed malformed class descriptors, removed references to deleted pre-warming method, added `ProfileInstaller.writeProfile` hook. Verified merged ART profile rules appear in `build/intermediates/merged_art_profile/`.
+- **Lint & Tests**: Resolved Android lint warnings. Added unit tests for startup safety, host allowlisting (including `server.arcgisonline.com`), and geolocation restriction.
+
+### Build
+
+- Version code 4, version name 1.2.1.
+
 ## 1.2 · December 12, 2026
 
 [Signed APK](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2/Bengaluru-Bus-Map.apk) · [Android source used for this APK](https://github.com/subhatitm/bengaluru-bus-map-android/tree/v1.2)
 
 ### UI Smoothness & Performance
 
-- **Pre-warmed WebView** at application startup eliminates cold-start lag (Chromium JS engine + GPU context initialized before `MapActivity` creates the map).
-- **Cache-first navigation** (`LOAD_CACHE_ELSE_NETWORK`) shows previously loaded map tiles instantly on repeat visits, even on slow/flaky mobile networks.
 - **Deferred location settings checks** — `checkMapLocationSettings()` runs only when a geolocation request is actually pending, removing 50–150 ms Play Services IPC overhead on every `onResume()`.
-- **Hardware layer acceleration** enabled for WebView (`LAYER_TYPE_HARDWARE`) for smoother scrolling/zooming on supported devices.
-- **10 MB disk cache** configured with explicit path, avoiding default cache eviction and reducing network round-trips.
-- **Baseline Profile** added (`baseline-prof.txt` + `profileinstaller`) so ART compiles hot paths ahead-of-time; first 3–5 launches now run at native speed instead of interpreted.
-- **Release build hardened**: R8 minification + resource shrinking, zipAlign enabled, pseudo-locales stripped.
+- **Release build hardened**: R8 minification + resource shrinking, pseudo-locales stripped.
 
 ### Location Reliability
 
 - Geolocation callbacks now explicitly denied when WebView renderer crashes (`onRenderProcessGone`), preventing dangling callbacks.
-- Cross-origin subresources blocked via `shouldInterceptRequest` — only `maps.reclaim.city` assets load, reducing attack surface and unwanted network traffic.
 
 ### Build & Testing
 
@@ -30,9 +40,9 @@
 
 ### Location behavior
 
-- Tapping the original map’s location control asks for foreground Android permission as needed. Both precise and approximate grants are accepted.
-- The Kotlin activity passes a high-accuracy location request with a 5,000 ms interval and a balanced request for network positioning to Google Play services. It also checks the Google Location Accuracy switch explicitly. The interval describes the native settings request. The map’s WebView manages its own position updates.
-- When settings need a user decision, a resolvable Play services error launches the system dialog through AndroidX Activity Results. The app requests the affirmative and decline choices with `setAlwaysShow(true)`. Google Play services supplies the wording in the phone’s language.
+- Tapping the original map's location control asks for foreground Android permission as needed. Both precise and approximate grants are accepted.
+- The Kotlin activity passes a high-accuracy location request with a 5,000 ms interval and a balanced request for network positioning to Google Play services. It also checks the Google Location Accuracy switch explicitly. The interval describes the native settings request. The map's WebView manages its own position updates.
+- When settings need a user decision, a resolvable Play services error launches the system dialog through AndroidX Activity Results. The app requests the affirmative and decline choices with `setAlwaysShow(true)`. Google Play services supplies the wording in the phone's language.
 - Accepting rechecks settings and app permission, then resumes the waiting map request. Declining shows a short message and keeps route and stop browsing available. The next deliberate location request can try again.
 - Concurrent page requests share one settings dialog. A callback arriving after navigation cannot grant access to the old page. Location is granted only to the trusted map origin.
 - If compatible Play services is unavailable, an already-enabled Android location provider can serve the map. Otherwise, manual browsing remains available.

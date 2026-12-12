@@ -1,0 +1,14 @@
+# Baseline Profile for Bengaluru Bus Map v1.2.1
+# Covers cold startup to interactive WebView
+
+HSPLandroidx/activity/ComponentActivity;->onCreate(Landroid/os/Bundle;)V
+HLcity/bengaluru/mapviewer/MapActivity;->onCreate(Landroid/os/Bundle;)V
+HLcity/bengaluru/mapviewer/MapActivity;->createMap()Z
+HLcity/bengaluru/mapviewer/MapActivity;->loadMap()V
+HSPLandroid/webkit/WebView;-><init>(Landroid/content/Context;)V
+HSPLandroid/webkit/WebView;->loadUrl(Ljava/lang/String;)V
+HSPLandroid/webkit/WebView;->setWebViewClient(Landroid/webkit/WebViewClient;)V
+HSPLandroid/webkit/WebView;->setWebChromeClient(Landroid/webkit/WebChromeClient;)V
+HSPLcom/google/android/gms/location/LocationServices;->getSettingsClient(Landroid/content/Context;)Lcom/google/android/gms/location/SettingsClient;
+HSPLcom/google/android/gms/location/SettingsClient;->checkLocationSettings(Lcom/google/android/gms/location/LocationSettingsRequest;)Lcom/google/android/gms/tasks/Task;
+HSPLandroidx/profileinstaller/ProfileInstaller;->writeProfile(Landroid/content/Context;)V
