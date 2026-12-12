@@ -6,10 +6,11 @@ This unofficial Android app opens [reclaim.city's Bengaluru BMTC map](https://ma
 
 ## Install or update
 
-Open the downloaded APK and tap **Install** or **Update**. Version 1.2.1 uses the same signing key as 1.2 and supports Android 6.0 (API 23) and later. The live map needs an internet connection.
+Open the downloaded APK and tap **Install** or **Update**. Version 1.2.2 uses a new signing key (PKCS12, RSA 2048); users upgrading from 1.2 or earlier must **uninstall the old version first**. The live map needs an internet connection.
 
 | Version | APK download |
 | --- | --- |
+| 1.2.2 | [Download version 1.2.2](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2.2/Bengaluru-Bus-Map.apk) |
 | 1.2.1 | [Download version 1.2.1](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2.1/Bengaluru-Bus-Map.apk) |
 | 1.2 | [Download version 1.2](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2/Bengaluru-Bus-Map.apk) |
 | 1.1 | [Download version 1.1](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.1/Bengaluru-Bus-Map.apk) |
@@ -17,7 +18,7 @@ Open the downloaded APK and tap **Install** or **Update**. Version 1.2.1 uses th
 
 See the [change history](CHANGELOG.md) for differences between versions.
 
-SHA-256 of version 1.2.1 will be published with the release.
+SHA-256 of version 1.2.2 will be published with the release.
 
 ## Find your location
 

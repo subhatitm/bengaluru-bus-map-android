@@ -1,5 +1,20 @@
 # Change history
 
+## 1.2.2 · December 12, 2026
+
+[Signed APK](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2.2/Bengaluru-Bus-Map.apk) · [Android source used for this APK](https://github.com/subhatitm/bengaluru-bus-map-android/tree/v1.2.2)
+
+### Satellite View Improvements
+
+- **Visible Satellite toggle button**: New circular selector drawable (`bg_satellite_toggle.xml`) with white fill + subtle stroke when off, accent fill when on. Material stacked-layers icon (`ic_layers.xml`) switches between dark `#231B1E` (off) and white (on). Button positioned at bottom-right with elevation so it's always visible over the light map and never overlaps web map controls.
+- **Correct satellite layer stacking**: Satellite raster layer now inserts before the first `symbol` layer (instead of hardcoded `'road-label'` which doesn't exist in OpenFreeMap's positron style), ensuring bus routes, stop dots, and road labels stay on top of the imagery.
+- **Layer injection timing**: Satellite layer injection moved to `onPageFinished()` so it runs after the MapLibre style is fully loaded, with a fallback `map.once('load', ...)` if style isn't ready.
+
+### Build
+
+- Version code 5, version name 1.2.2.
+- New PKCS12 release signing key (RSA 2048, 10,000 days, alias `bengaluru-bus-map`). Users upgrading from 1.2 or earlier must uninstall first.
+
 ## 1.2.1 · December 12, 2026
 
 [Signed APK](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.2.1/Bengaluru-Bus-Map.apk) · [Android source used for this APK](https://github.com/subhatitm/bengaluru-bus-map-android/tree/v1.2.1)

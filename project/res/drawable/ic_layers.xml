@@ -2,13 +2,12 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_selected="true">
         <vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-            <path android:fillColor="#97113E" android:pathData="M3,9l9,-7 9,7v11a2,2 0,0 1,-2,2H5a2,2 0,0 1,-2,-2V9zm7,-2l-5,4v9h14V11l-5,-4z"/>
-            <path android:fillColor="#FFFFFF" android:pathData="M12,5.5l5,4v9h-10v-9l5,-4zm0,2.5L7.5,10v7h9v-7L12,8z"/>
+            <path android:fillColor="#FFFFFF" android:pathData="M11.99,18.54l-7.37,-5.73L3,14.07l9,7 9,-7 -1.63,-1.27 -7.38,5.74zM12,16l7.36,-5.73L21,9l-9,-7 -9,7 1.63,1.27L12,16z" />
         </vector>
     </item>
     <item>
         <vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-            <path android:fillColor="#FFFFFF" android:pathData="M3,9l9,-7 9,7v11a2,2 0,0 1,-2,2H5a2,2 0,0 1,-2,-2V9zm7,-2l-5,4v9h14V11l-5,-4z"/>
+            <path android:fillColor="#231B1E" android:pathData="M11.99,18.54l-7.37,-5.73L3,14.07l9,7 9,-7 -1.63,-1.27 -7.38,5.74zM12,16l7.36,-5.73L21,9l-9,-7 -9,7 1.63,1.27L12,16z" />
         </vector>
     </item>
 </selector>
