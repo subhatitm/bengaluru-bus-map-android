@@ -2,6 +2,7 @@ name: Release APK
 
 on:
   push:
+    branches: [main]
     tags:
       - 'v*'
 
@@ -28,8 +29,11 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      - name: Test map camera controls
+        run: node --test src/test/js/map_tracking.test.cjs
+
       - name: Run unit tests and lint
-        run: ./gradlew testDebugUnitTest lintRelease
+        run: ./gradlew testReleaseUnitTest lintRelease
 
       - name: Build Release APK
         run: ./gradlew assembleRelease
@@ -47,7 +51,7 @@ jobs:
             echo "::error::Decoded keystore is empty"
             exit 1
           fi
-          if head -c 100 "$RUNNER_TEMP/release.keystore" | grep -q "-----BEGIN"; then
+          if head -c 100 "$RUNNER_TEMP/release.keystore" | grep -q -- "-----BEGIN"; then
             echo "::error::Decoded keystore appears to be PEM/ASCII text, not a binary JKS/PKCS12 file"
             exit 1
           fi
@@ -60,9 +64,20 @@ jobs:
             --out build/outputs/apk/release/Bengaluru-Bus-Map.apk \
             "$unsigned_apk"
           rm "$RUNNER_TEMP/release.keystore"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify build/outputs/apk/release/Bengaluru-Bus-Map.apk
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$signer" verify --print-certs build/outputs/apk/release/Bengaluru-Bus-Map.apk > "$RUNNER_TEMP/apk-certificate.txt"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 7995b12069e80d8a313c035040d97371fc070e1fda73c987a07945612470e0bc' "$RUNNER_TEMP/apk-certificate.txt"
+
+      - name: Upload installable APK for this main commit
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bengaluru-Bus-Map
+          path: build/outputs/apk/release/Bengaluru-Bus-Map.apk
+          if-no-files-found: error
 
       - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
         with:
           files: build/outputs/apk/release/Bengaluru-Bus-Map.apk

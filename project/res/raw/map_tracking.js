@@ -1,0 +1,171 @@
+(() => {
+  'use strict';
+  if (location.origin !== 'https://maps.reclaim.city' || window !== window.top) return;
+  const connect = event => {
+    if (event.data !== 'android-map-tracking' || !event.ports.length) return;
+    window.removeEventListener('message', connect);
+    const port = event.ports[0];
+    let timer;
+    function attach() {
+      const button = document.getElementById('loc-btn');
+      if (!window.map || !button || typeof maplibregl === 'undefined') {
+        timer = setTimeout(attach, 100);
+        return;
+      }
+      install(window.map, button, port);
+    }
+    window.addEventListener('pagehide', () => { clearTimeout(timer); port.close(); }, {once: true});
+    attach();
+  };
+  window.addEventListener('message', connect);
+
+  function install(map, button, port) {
+    const style = document.createElement('style');
+    style.textContent = `
+      #loc-btn[data-track] {border-radius:16px;transition:color .18s,background .18s,box-shadow .18s}
+      #loc-btn[data-track]:not([data-track="idle"]) {color:#1455ac;background:#e7f0ff}
+      #loc-btn .track-needle {width:24px;height:24px}
+      .track-north {position:absolute;right:14px;top:calc(65px + env(safe-area-inset-top));z-index:5;
+        width:44px;height:44px;border:0;border-radius:16px;background:#fff;color:#244d88;box-shadow:0 2px 6px #0003}
+      .track-north svg {width:24px;height:24px}
+      .track-point {height:16px;width:16px;pointer-events:none}
+      .track-point::after {content:'';position:absolute;inset:0;border:2px solid white;border-radius:50%;
+        background:#2278df;box-shadow:0 1px 4px #17498888}
+      .track-accuracy {position:absolute;top:50%;left:50%;border-radius:50%;transform:translate(-50%,-50%);
+        background:#287de729;border:1px solid #287de749;animation:track-pulse 2.4s ease-in-out infinite alternate}
+      @keyframes track-pulse {to {opacity:.58}}
+      @media(prefers-reduced-motion:reduce){.track-accuracy {animation:none}}
+    `;
+    document.head.appendChild(style);
+    // Original glyphs share a target, center and needle silhouette across both controls.
+    const svg = body => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + body + '</svg>';
+    const icons = {
+      idle: svg('<circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>'),
+      centered: svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>'),
+      compass: svg('<path d="m12 2 5 15-5-3-5 3z" fill="currentColor"/><path d="M12 15v6"/>')
+    };
+    const north = document.createElement('button');
+    north.className = 'track-north'; north.type = 'button'; north.hidden = true;
+    north.setAttribute('aria-label', 'Reset map to north'); north.innerHTML = icons.compass;
+    map.getContainer().appendChild(north);
+    const point = document.createElement('div');
+    point.className = 'track-point';
+    const halo = document.createElement('div');
+    halo.className = 'track-accuracy'; point.appendChild(halo);
+    let marker = null, fix = null, mode = 'idle', intent = 'initial', transition = 0, moving = false;
+    let sensor = false, drawnHeading = null, haloSize = -1;
+    let pendingNearby = [];
+    const labels = {idle:'Center on my location', centered:'Follow device heading', compass:'Return to north-up'};
+    function compassIcon() {
+      const bearing = map.getBearing();
+      north.hidden = mode !== 'centered' || Math.abs(bearing) < 1;
+      if (!north.hidden) north.firstChild.style.transform = 'rotate(' + -bearing + 'deg)';
+    }
+    function state(next) {
+      if (mode === 'compass' && next !== mode) port.postMessage('north');
+      mode = next;
+      button.dataset.track = next; button.innerHTML = icons[next];
+      button.title = labels[next]; button.setAttribute('aria-label', labels[next]);
+      compassIcon();
+    }
+    function unlock() {
+      ++transition; moving = false; intent = null;
+      state('idle');
+    }
+    function gesture(e) { if (e.originalEvent) unlock(); }
+    map.on('dragstart', gesture); map.on('zoomstart', gesture); map.on('pitchstart', gesture);
+    map.on('rotatestart', e => {
+      if (e.originalEvent && (mode === 'compass' || moving || !fix)) unlock();
+    });
+    map.on('rotate', compassIcon);
+    function sizeHalo() {
+      if (!fix) return;
+      const pixels = Math.round(Math.min(4096, fix.radiusScale * 2 ** map.getZoom()));
+      if (pixels !== haloSize) { haloSize = pixels; halo.style.width = halo.style.height = pixels + 'px'; }
+    }
+    map.on('zoom', sizeHalo);
+    function follow() {
+      if (moving || !fix || mode === 'idle') return;
+      const center = map.getCenter();
+      const options = {};
+      if (center.lng !== fix.lon || center.lat !== fix.lat) options.center = [fix.lon, fix.lat];
+      if (mode === 'compass' && fix.heading !== null) {
+        if (drawnHeading !== fix.heading) {
+          drawnHeading = fix.heading;
+          button.firstChild.style.transform = 'rotate(' + fix.heading + 'deg)';
+        }
+        if (Math.abs(((map.getBearing() - fix.heading + 540) % 360) - 180) > 0.05) options.bearing = fix.heading;
+      }
+      if (Object.keys(options).length) map.jumpTo(options);
+    }
+    function lock(next, instant = false) {
+      if (!fix) return;
+      intent = null;
+      const id = ++transition;
+      map.stop();
+      moving = true;
+      if (next === 'compass') { state(next); drawnHeading = null; port.postMessage('compass'); }
+      else if (mode === 'compass') state('centered');
+      const options = {center:[fix.lon, fix.lat], zoom:17, bearing:next === 'compass' ? (fix.heading ?? map.getBearing()) : 0,
+        pitch:next === 'compass' ? 45 : 0};
+      const done = () => {
+        if (id !== transition) return;
+        moving = false;
+        if (mode !== next) state(next);
+        follow();
+      };
+      if (instant) { map.jumpTo(options); done(); }
+      else {
+        map.once('moveend', done);
+        map.easeTo({...options, duration:500, easing:t => t * t * (3 - 2 * t)});
+        if (!map.isMoving()) done();
+      }
+    }
+    button.addEventListener('click', e => {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (mode === 'centered' && sensor) lock('compass');
+      else if (mode === 'compass') lock('centered');
+      else if (fix) lock('centered');
+      else { intent = 'tap'; port.postMessage('locate'); }
+    }, true);
+    north.addEventListener('click', () => lock('centered'));
+    const geo = window.BUSMAP?.geo;
+    if (geo) {
+      // Other first-party controls can request the same foreground fix.
+      geo.ask = () => fix ? Promise.resolve(geo.pos) : new Promise((ok, no) => {
+        pendingNearby.push({ok, no}); port.postMessage('locate');
+      });
+      geo.silent = () => Promise.resolve(geo.pos);
+    }
+    function clear(restore) {
+      const wasMoving = moving;
+      unlock(); if (wasMoving) map.stop();
+      intent = restore ? 'initial' : null;
+      if (marker) marker.remove();
+      marker = null; fix = null; drawnHeading = null; haloSize = -1;
+      if (geo) geo.pos = null;
+      for (const waiter of pendingNearby.splice(0)) waiter.no(new Error('Location unavailable'));
+    }
+    state('idle');
+    port.onmessage = event => {
+      const msg = JSON.parse(event.data);
+      if (msg.type === 'sensor' || msg.type === 'noSensor') { sensor = msg.type === 'sensor'; return; }
+      if (msg.type === 'reset' || msg.type === 'unavailable') { clear(msg.type === 'reset'); return; }
+      if (msg.type !== 'fix') return;
+      try {
+        fix = msg;
+        const ll = [fix.lon, fix.lat];
+        if (!marker) marker = new maplibregl.Marker({element:point, pitchAlignment:'map'}).setLngLat(ll).addTo(map);
+        else marker.setLngLat(ll);
+        sizeHalo();
+        if (geo) {
+          geo.pos = {lat:fix.lat, lon:fix.lon, acc:fix.accuracy, t:Date.now(), hdg:fix.heading, spd:null};
+          for (const waiter of pendingNearby.splice(0)) waiter.ok(geo.pos);
+        }
+        if (intent) lock('centered', intent === 'initial');
+        else follow();
+      } finally { port.postMessage('drawn'); }
+    };
+    port.postMessage('ready');
+  }
+})();

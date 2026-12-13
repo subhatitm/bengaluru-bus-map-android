@@ -22,9 +22,11 @@ SHA-256 of version 1.3 will be published with the release.
 
 ## Find your location
 
-Tap the map's crosshair and grant foreground location access. You can choose approximate location. If the phone needs a settings change, Google Play services offers a system dialog. Accepting resumes the map's location request. Declining leaves the map available for browsing and you can try the crosshair again later. The wording of the buttons depends on your device and language.
+Tap the crosshair to grant foreground location access and center the map at street level. Tap the centered ring to tilt the map and follow the direction your phone is pointing. Tap the needle to return to north-up. Dragging or zooming releases the camera so you can explore. When you rotate the centered map, the small north button resets it.
 
-The app checks a high-accuracy request with a five-second interval and verifies Google Location Accuracy. Android System WebView delivers positions to the map. On phones without compatible Google Play services, the app can use an already-enabled Android location provider.
+With permission already granted, the app can show a fix less than two minutes old while it requests a fresh high-accuracy fix. It requests foreground updates every second and interpolates movement over half a second. The translucent circle shows estimated horizontal accuracy. Approximate permission, satellite reception and device hardware affect the result.
+
+Turning device GPS off clears the dot and stops updates. Google Play services can offer its system settings dialog. Choosing **No, thanks** leaves the map available for browsing. Turning GPS back on starts a new lock using a fix obtained after re-enabling it. On devices without Google Play services, switch location on in Android settings.
 
 ### Satellite View
 

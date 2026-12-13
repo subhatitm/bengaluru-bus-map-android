@@ -3,13 +3,6 @@
     <color name="map_frame">#4D1021</color>
     <color name="page_background">#F4F1EE</color>
     <color name="ink">#231B1E</color>
-    <color name="location_fab_bg">#FFFFFF</color>
-    <color name="location_fab_bg_centered">#4285F4</color>
-    <color name="location_fab_bg_compass">#4285F4</color>
-    <color name="location_fab_tint">#4285F4</color>
-    <color name="location_fab_tint_centered">#FFFFFF</color>
-    <color name="location_fab_tint_compass">#FFFFFF</color>
-    <color name="accuracy_halo">#4285F4</color>
     <string name="app_name">Bengaluru Bus Map</string>
     <string name="map_unavailable">Couldn\u0027t load the bus map</string>
     <string name="retry">Try again</string>
@@ -23,9 +16,6 @@
     <string name="browse_without_location">You can keep browsing the bus map without your location.</string>
     <string name="location_unavailable">Location is unavailable. You can still browse the bus map.</string>
     <string name="google_accuracy_off">Google Location Accuracy is off. You can still browse the bus map.</string>
-    <string name="location_fab_desc">My Location</string>
-    <string name="location_fab_desc_centered">Centered on your location</string>
-    <string name="location_fab_desc_compass">Compass mode - following device heading</string>
     <style name="MapTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/map_frame</item>
         <item name="android:colorAccent">#97113E</item>
