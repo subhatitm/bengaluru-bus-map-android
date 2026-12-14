@@ -36,6 +36,17 @@
       @keyframes track-pulse {to {opacity:.58}}
       @media(prefers-reduced-motion:reduce){.track-accuracy {animation:none}}
     `;
+    style.textContent += `
+      .track-point {transition:opacity .22s ease}
+      .track-cone {position:absolute;bottom:50%;left:50%;margin-left:-15px;width:30px;height:32px;
+        transform-origin:50% 100%;background:linear-gradient(0deg,#2278df9c,transparent);
+        clip-path:polygon(50% 100%,0 0,100% 0)}
+      .track-point[data-weak="true"] {opacity:.45}
+      .track-status {position:absolute;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;
+        transform:translateX(-50%);z-index:5;pointer-events:none;border-radius:20px;padding:5px 12px;
+        white-space:nowrap;background:#fff;color:#26374c;box-shadow:0 1px 5px #0003;font:500 13px system-ui}
+      body:has(#card.android-stop.open) .track-status {bottom:calc(var(--android-stop-height, 40vh) + 8px)}
+    `;
     document.head.appendChild(style);
     // Original glyphs share a target, center and needle silhouette across both controls.
     const svg = body => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + body + '</svg>';
@@ -52,12 +63,31 @@
     point.className = 'track-point';
     const halo = document.createElement('div');
     halo.className = 'track-accuracy'; point.appendChild(halo);
+    const cone = document.createElement('div');
+    cone.className = 'track-cone'; cone.hidden = true; point.appendChild(cone);
     let marker = null, fix = null, mode = 'idle', intent = 'initial', transition = 0, moving = false;
     let sensor = false, drawnHeading = null, haloSize = -1;
+    const status = document.createElement('div');
+    status.className = 'track-status';
+    status.setAttribute('role', 'status');
+    status.hidden = true;
+    map.getContainer().appendChild(status);
+    let clockOffset = 0, acquiring = false;
+    function freshness() {
+      const age = fix ? Math.max(0, performance.now() + clockOffset - fix.fixElapsedMs) : 0;
+      const weak = !!fix && (age > 45000 || fix.weakSignal);
+      const minutes = Math.floor(age / 60000);
+      const label = weak ? 'Last location · ' + (minutes ? minutes + ' min ago' : 'less than 1 min ago')
+        : acquiring && !fix ? 'Finding your location…' : '';
+      if (point.dataset.weak !== String(weak)) point.dataset.weak = String(weak);
+      if (status.textContent !== label) { status.textContent = label; status.hidden = !label; }
+    }
     let pendingNearby = [];
     const labels = {idle:'Center on my location', centered:'Follow device heading', compass:'Return to north-up'};
     function compassIcon() {
       const bearing = map.getBearing();
+      cone.hidden = mode !== 'compass' || fix?.heading == null;
+      if (!cone.hidden) cone.style.transform = 'rotate(' + (fix.heading - bearing) + 'deg)';
       north.hidden = mode !== 'centered' || Math.abs(bearing) < 1;
       if (!north.hidden) north.firstChild.style.transform = 'rotate(' + -bearing + 'deg)';
     }
@@ -146,22 +176,37 @@
       if (geo) geo.pos = null;
       for (const waiter of pendingNearby.splice(0)) waiter.no(new Error('Location unavailable'));
     }
+    installSatellite(map);
+    const refreshDepartures = installDepartures(map, () => {
+      unlock();
+      map.stop();
+    });
     state('idle');
     port.onmessage = event => {
       const msg = JSON.parse(event.data);
+      if (msg.type === 'online') { refreshDepartures(); return; }
+      if (msg.type === 'clock') { clockOffset = msg.now - performance.now(); freshness(); return; }
+      if (msg.type === 'acquiring') { acquiring = true; freshness(); return; }
       if (msg.type === 'sensor' || msg.type === 'noSensor') { sensor = msg.type === 'sensor'; return; }
-      if (msg.type === 'reset' || msg.type === 'unavailable') { clear(msg.type === 'reset'); return; }
+      if (msg.type === 'reset' || msg.type === 'unavailable') { clear(msg.type === 'reset'); acquiring = false; freshness(); return; }
       if (msg.type !== 'fix') return;
       try {
+        if (fix && msg.fixElapsedMs < fix.fixElapsedMs) return;
+        if (fix?.weakSignal && msg.fixElapsedMs === fix.fixElapsedMs) msg.weakSignal = true;
+        const changed = !fix || fix.fixElapsedMs !== msg.fixElapsedMs || fix.weakSignal !== msg.weakSignal;
+        const moved = !fix || fix.lat !== msg.lat || fix.lon !== msg.lon;
         fix = msg;
+        acquiring = false;
+        if (changed) freshness();
         const ll = [fix.lon, fix.lat];
         if (!marker) marker = new maplibregl.Marker({element:point, pitchAlignment:'map'}).setLngLat(ll).addTo(map);
-        else marker.setLngLat(ll);
+        else if (moved) marker.setLngLat(ll);
         sizeHalo();
         if (geo) {
-          geo.pos = {lat:fix.lat, lon:fix.lon, acc:fix.accuracy, t:Date.now(), hdg:fix.heading, spd:null};
+          geo.pos = {lat:fix.lat, lon:fix.lon, acc:fix.accuracy, t:fix.fixTime, hdg:fix.heading, spd:null};
           for (const waiter of pendingNearby.splice(0)) waiter.ok(geo.pos);
         }
+        if (mode === 'compass') compassIcon();
         if (intent) lock('centered', intent === 'initial');
         else follow();
       } finally { port.postMessage('drawn'); }

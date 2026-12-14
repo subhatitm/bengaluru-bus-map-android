@@ -11,7 +11,8 @@ class Element {
   addEventListener(event, callback) { this.events[event] = callback; }
   removeEventListener(event) { delete this.events[event]; }
   setAttribute() {}
-  appendChild() {}
+  children = [];
+  appendChild(e) { this.children.push(e); }
   click() { this.events.click({preventDefault(){}, stopImmediatePropagation(){}}); }
 }
 function fixture() {
@@ -29,19 +30,22 @@ function fixture() {
     easeTo(opts) { this.jumpTo(opts); },
     finish() { const fn=completion; completion=null; fn?.(); }
   };
+  let point;
   class Marker {
+    constructor(opts) { point = opts.element; }
     setLngLat() { return this; }
     addTo() { visible++; return this; }
     remove() { visible--; }
   }
   Object.assign(win, {top:win, map, BUSMAP:{geo:{}}});
   const document={head:new Element(), createElement:()=>new Element(), getElementById:()=>button};
-  vm.runInNewContext(script,{window:win,document,location:{origin:'https://maps.reclaim.city'},maplibregl:{Marker}});
+  vm.runInNewContext(script,{performance:{now:()=>0},installSatellite(){},installDepartures(){return ()=>{}},window:win,document,location:{origin:'https://maps.reclaim.city'},maplibregl:{Marker}});
   const port={postMessage:value=>messages.push(value)};
   win.events.message({data:'android-map-tracking',ports:[port]});
   const send=(type,data={})=>port.onmessage({data:JSON.stringify({type,...data})});
-  const fix=(heading=null,lon=77)=>send('fix',{lat:13,lon,radiusScale:.0001,accuracy:12,heading});
-  return {button,map,events,messages,send,fix,pose,visible:()=>visible};
+  const fix=(heading=null,lon=77,fixElapsedMs=1000,weakSignal=false)=>send('fix',{lat:13,lon,radiusScale:.0001,accuracy:12,heading,fixTime:5000+fixElapsedMs,fixElapsedMs,weakSignal});
+  return {button,map,events,messages,send,fix,pose,visible:()=>visible,point:()=>point,
+    status:container.children.find(e=>e.className === "track-status"),geo:win.BUSMAP.geo};
 }
 test('tap waits for a fix and for the centering animation, then toggles compass and north',()=>{
   const f=fixture();
@@ -67,4 +71,18 @@ test('GPS off removes the marker; refusing keeps idle; enabling centers a newly 
   f.send('reset'); f.send('unavailable'); assert.equal(f.visible(),0); assert.equal(f.button.dataset.track,'idle');
   f.send('reset'); f.fix(null,78);
   assert.equal(f.visible(),1); assert.equal(f.pose.lng,78); assert.equal(f.button.dataset.track,'centered');
+});
+test('heading frames preserve hardware time and stale styling until a new accurate fix',()=>{
+  const f=fixture();
+  f.send('clock',{now:1000});
+  f.send('acquiring');
+  assert.equal(f.status.textContent,'Finding your location…');
+  f.fix(); assert.equal(f.status.hidden,true);
+  f.send('clock',{now:121000}); f.fix(95);
+  assert.equal(f.geo.pos.t,6000);
+  assert.equal(f.point().dataset.weak,'true');
+  assert.equal(f.status.textContent,'Last location · 2 min ago');
+  f.fix(96,77,121000,true); assert.equal(f.point().dataset.weak,'true');
+  f.fix(96,77,121050); assert.equal(f.point().dataset.weak,'false');
+  assert.equal(f.status.hidden,true);
 });

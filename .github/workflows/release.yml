@@ -30,7 +30,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Test map camera controls
-        run: node --test src/test/js/map_tracking.test.cjs
+        run: node --test src/test/js/*.test.cjs
 
       - name: Run unit tests and lint
         run: ./gradlew testReleaseUnitTest lintRelease

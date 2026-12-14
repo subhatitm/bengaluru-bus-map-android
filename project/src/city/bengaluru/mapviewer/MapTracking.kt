@@ -6,6 +6,12 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.location.LocationManager
 import androidx.core.net.toUri
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.Surface
 import android.webkit.WebMessage
@@ -16,7 +22,38 @@ import android.os.Build
 /** Owns the main-frame channel, permission/settings flow and foreground GPS subscription. */
 internal class MapTracking(private val activity: MapActivity) {
     private val manager = activity.getSystemService(LocationManager::class.java)
-    private val source by lazy { activity.resources.openRawResource(R.raw.map_tracking).bufferedReader().use { it.readText() } }
+    private val source by lazy {
+        listOf(R.raw.satellite, R.raw.departures, R.raw.map_tracking).joinToString("\n", "(() => {\n", "\n})();") { id ->
+            activity.resources.openRawResource(id).bufferedReader().use { it.readText() }
+        }
+    }
+    private val connectivity = activity.getSystemService(ConnectivityManager::class.java)
+    private val main = Handler(Looper.getMainLooper())
+    private var online: Boolean? = null
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = checkNetwork()
+        override fun onLost(network: Network) = checkNetwork()
+    }
+    private fun checkNetwork() {
+        main.post {
+            if (!foreground) return@post
+            val caps = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+            val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+            if (validated && online == false) send("online")
+            online = validated
+        }
+    }
+    private val clock = object : Runnable {
+        override fun run() {
+            if (!foreground || !ready) return
+            port?.postMessage(WebMessage("""{"type":"clock","now":${SystemClock.elapsedRealtime()}}"""))
+            main.postDelayed(this, 5000)
+        }
+    }
+    private fun syncClock() {
+        main.removeCallbacks(clock)
+        clock.run()
+    }
     private var view: WebView? = null
     private var port: WebMessagePort? = null
     private var ready = false
@@ -57,6 +94,7 @@ internal class MapTracking(private val activity: MapActivity) {
                 when (message.data) {
                     "ready" -> {
                         ready = true
+                        syncClock()
                         send(if (tracker.hasHeading) "sensor" else "noSensor")
                         reconcile()
                     }
@@ -112,6 +150,7 @@ internal class MapTracking(private val activity: MapActivity) {
         if (!enabled) { requestAccess(); return }
         if (!running) {
             running = true
+            send("acquiring")
             tracker.start(since)
         }
     }
@@ -133,11 +172,21 @@ internal class MapTracking(private val activity: MapActivity) {
     }
     fun resume() {
         foreground = true
+        if (Build.VERSION.SDK_INT >= 24) connectivity.registerDefaultNetworkCallback(networkCallback)
+        else connectivity.registerNetworkCallback(NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), networkCallback)
+        checkNetwork()
+        syncClock()
         if (!activity.hasLocation()) { stop(); tracker.heading(false); send("reset") }
         providersChanged()
         reconcile()
     }
-    fun pause() { foreground = false; stop() }
+    fun pause() {
+        foreground = false
+        connectivity.unregisterNetworkCallback(networkCallback)
+        main.removeCallbacks(clock)
+        stop()
+    }
     fun detach() {
         stop()
         tracker.heading(false)

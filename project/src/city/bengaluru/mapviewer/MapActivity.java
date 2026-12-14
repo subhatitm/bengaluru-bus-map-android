@@ -175,7 +175,6 @@ public final class MapActivity extends MapLocationSettingsActivity {
 
         @Override public void onPageFinished(WebView view, String url) {
             if (trusted(url)) {
-                installSatelliteMenuOption(view);
                 tracking.attach(view, url);
             }
         }
@@ -327,87 +326,6 @@ public final class MapActivity extends MapLocationSettingsActivity {
             if (granted) checkMapLocationSettings();
             else answerLocation(false);
         }
-    }
-
-    private void installSatelliteMenuOption(WebView view) {
-        String js = "(function() { " +
-            "if (window.__bmtcSatInstalled) return; " +
-            "window.__bmtcSatInstalled = true; " +
-            "var attempts = 0; " +
-            "var maxAttempts = 50; " +
-            "function waitForMapAndMenu() { " +
-            "  if (window.map && document.getElementById('layer-menu')) { " +
-            "    initSatelliteToggle(); " +
-            "  } else if (attempts < maxAttempts) { " +
-            "    attempts++; " +
-            "    setTimeout(waitForMapAndMenu, 200); " +
-            "  } " +
-            "} " +
-            "waitForMapAndMenu(); " +
-            "function initSatelliteToggle() { " +
-            "  var layerMenu = document.getElementById('layer-menu'); " +
-            "  if (!layerMenu) return; " +
-            "  if (document.querySelector('[data-satellite]')) return; " +
-            "  var satOn = localStorage.getItem('busmapSatellite') === '1'; " +
-            "  var btn = document.createElement('button'); " +
-            "  btn.className = 'lyr' + (satOn ? ' on' : ''); " +
-            "  btn.setAttribute('data-satellite', '1'); " +
-            "  btn.innerHTML = '<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 10V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3\"/><path d=\"M12 14v8\"/><path d=\"M8 18h8\"/><path d=\"M3 22h18\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg><span>Satellite</span>'; " +
-            "  var firstLink = layerMenu.querySelector('a'); " +
-            "  if (firstLink) { layerMenu.insertBefore(btn, firstLink); } else { layerMenu.appendChild(btn); } " +
-            "  function applySatellite(on) { " +
-            "    try { " +
-            "      var style = window.map.getStyle(); " +
-            "      if (!style || !style.layers) return false; " +
-            "      if (on) { " +
-            "        if (!window.map.getSource('bmtc-satellite')) { " +
-            "          window.map.addSource('bmtc-satellite', { " +
-            "            type: 'raster', " +
-            "            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], " +
-            "            tileSize: 256, " +
-            "            maxzoom: 19, " +
-            "            attribution: 'Esri, Maxar, Earthstar Geographics' " +
-            "          }); " +
-            "        } " +
-            "        if (!window.map.getLayer('bmtc-satellite-layer')) { " +
-            "          var firstSymbol = style.layers.find(function(l) { return l.type === 'symbol'; }); " +
-            "          var beforeId = firstSymbol ? firstSymbol.id : undefined; " +
-            "          window.map.addLayer({ " +
-            "            id: 'bmtc-satellite-layer', " +
-            "            type: 'raster', " +
-            "            source: 'bmtc-satellite' " +
-            "          }, beforeId); " +
-            "        } " +
-            "        window.map.setLayoutProperty('bmtc-satellite-layer', 'visibility', 'visible'); " +
-            "      } else { " +
-            "        if (window.map.getLayer('bmtc-satellite-layer')) { " +
-            "          window.map.setLayoutProperty('bmtc-satellite-layer', 'visibility', 'none'); " +
-            "        } " +
-            "      } " +
-            "      window.map.triggerRepaint(); " +
-            "      return true; " +
-            "    } catch (e) { " +
-            "      return false; " +
-            "    } " +
-            "  } " +
-            "  var satOn = localStorage.getItem('busmapSatellite') === '1'; " +
-            "  if (satOn) { " +
-            "    if (!applySatellite(true)) { " +
-            "      setTimeout(function() { applySatellite(true); }, 100); " +
-            "    } " +
-            "  } " +
-            "  window.map.on('style.load', function() { " +
-            "    setTimeout(function() { if (satOn) applySatellite(true); }, 0); " +
-            "  }); " +
-            "  btn.addEventListener('click', function() { " +
-            "    satOn = !satOn; " +
-            "    btn.classList.toggle('on', satOn); " +
-            "    localStorage.setItem('busmapSatellite', satOn ? '1' : '0'); " +
-            "    applySatellite(satOn); " +
-            "  }); " +
-            "} " +
-            "})();";
-        view.evaluateJavascript(js, null);
     }
 
     private void navigateBack() {

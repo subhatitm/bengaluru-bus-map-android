@@ -81,6 +81,8 @@ internal class DeviceTracker(
 
     private inner class Subscription(val id: Int, val since: Long) : SensorEventListener {
         private var lastNanos = 0L
+        private var fixTime = 0L
+        private var weakSignal = false
         private var latitude = Double.NaN
         private var longitude = 0.0
         private var accuracy = 0.0
@@ -102,7 +104,11 @@ internal class DeviceTracker(
         private val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) { result.lastLocation?.let(::fix) }
             override fun onLocationAvailability(value: LocationAvailability) {
-                if (!value.isLocationAvailable) main.post { if (id == generation) availability() }
+                if (!value.isLocationAvailable) {
+                    weakSignal = true
+                    emit()
+                    main.post { if (id == generation) availability() }
+                }
             }
         }
         private val platform = object : LocationListener {
@@ -162,6 +168,8 @@ internal class DeviceTracker(
             if (id != generation || t <= lastNanos || !freshFix(t, SystemClock.elapsedRealtimeNanos(), since)) return
             if (!loc.latitude.isFinite() || !loc.longitude.isFinite() || !loc.accuracy.isFinite()) return
             lastNanos = t
+            fixTime = loc.time
+            weakSignal = !loc.hasAccuracy() || loc.accuracy > 100f
             declination = GeomagneticField(loc.latitude.toFloat(), loc.longitude.toFloat(), loc.altitude.toFloat(), loc.time).declination
             movement?.cancel()
             val lat = latitude
@@ -238,7 +246,7 @@ internal class DeviceTracker(
             // Diameter in screen pixels at Mercator zoom zero. The page scales this with its camera.
             val diameter = 1024 * accuracy / (40_075_016.686 * cos(Math.toRadians(latitude)).coerceAtLeast(0.01))
             val h = if (heading.isFinite()) heading.toString() else "null"
-            latest.set("""{"type":"fix","lat":$latitude,"lon":$longitude,"radiusScale":$diameter,"accuracy":$accuracy,"heading":$h}""")
+            latest.set("""{"type":"fix","lat":$latitude,"lon":$longitude,"radiusScale":$diameter,"accuracy":$accuracy,"heading":$h,"fixTime":$fixTime,"fixElapsedMs":${lastNanos / 1_000_000},"weakSignal":$weakSignal}""")
             if (queued.compareAndSet(false, true)) main.post {
                 queued.set(false)
                 if (id == generation) latest.getAndSet(null)?.let(frame)
