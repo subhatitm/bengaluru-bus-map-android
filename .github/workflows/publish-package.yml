@@ -73,3 +73,70 @@ jobs:
           cmp "$APK" downloaded.apk
           sha256sum downloaded.apk
           echo "Verified [Bengaluru Bus Map $VERSION]($url)" >> "$GITHUB_STEP_SUMMARY"
+
+  public-download:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      APK: Bengaluru-Bus-Map.apk
+      SHA256: f33d7979c9c23a44101279974dcc5e4bb4a947b56f7e982579af823c751ee3a5
+    steps:
+      - name: Publish the verified package on the existing v1.3 release
+        run: |
+          registry="https://maven.pkg.github.com/$GH_REPO/city/bengaluru/mapviewer/bengaluru-bus-map-android/1.3"
+          curl -fsSL --user "$GITHUB_ACTOR:$GH_TOKEN" "$registry/bengaluru-bus-map-android-1.3.apk" -o updated.apk
+          echo "$SHA256  updated.apk" | sha256sum --check
+          api="repos/$GH_REPO/releases"
+          gh api "$api/tags/v1.3" > release.json
+          jq -e '.id == 479492213 and (.draft == false)' release.json
+          current=$(jq -r --arg name "$APK" '.assets[] | select(.name == $name) | .digest' release.json)
+          if [[ "$current" != "sha256:$SHA256" ]]; then
+            old=870201596
+            if [[ -n "$current" ]]; then
+              jq -e --arg name "$APK" '.assets[] | select(.name == $name and .id == 870201596 and .digest == "sha256:cdf17ca28a4de86b6f88aa3f12272d5e50a7c30594d0c21828284049c6ccf15c")' release.json > /dev/null
+            fi
+            staged=$(jq -r --arg hash "sha256:$SHA256" '.assets[] | select(.name == "updated.apk" and .digest == $hash) | .id' release.json)
+            if [[ -z "$staged" ]]; then
+              gh release upload v1.3 updated.apk
+              staged=$(gh api "$api/479492213" | jq -er --arg hash "sha256:$SHA256" '.assets[] | select(.name == "updated.apk" and .digest == $hash) | .id')
+            fi
+            rename_asset() {
+              gh api --method PATCH "$api/assets/$1" -f name="$2" -f label="$3" --silent
+            }
+            if [[ -n "$current" ]]; then
+              rename_asset "$old" "Original-Bengaluru-Bus-Map.apk" "Earlier build (archive)"
+            fi
+            if ! rename_asset "$staged" "$APK" "Download Bengaluru Bus Map 1.3 for Android"; then
+              if [[ -n "$current" ]]; then rename_asset "$old" "$APK" "$APK"; fi
+              exit 1
+            fi
+          fi
+          curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/v1.3/$APK" -o public.apk
+          echo "$SHA256  public.apk" | sha256sum --check
+
+      - name: Identify the updated APK and its source for riders
+        run: |
+          gh api "repos/$GH_REPO/releases/479492213" --jq .body > previous.md
+          if ! grep -Fq "$SHA256" previous.md; then
+            cat > notes.md <<'NOTES'
+          **[Download Bengaluru Bus Map 1.3 for Android](https://github.com/subhatitm/bengaluru-bus-map-android/releases/download/v1.3/Bengaluru-Bus-Map.apk)**
+
+          Tap a stop to see routes, destinations and arrival times. The app labels live estimates and scheduled departures separately. If your connection drops, you can still see the last update for that stop.
+
+          This unofficial app uses [reclaim.city’s BMTC map and transit data](https://maps.reclaim.city/bmtc/). Android 6.0 or later is required. Live updates need internet access.
+
+          **Updated build** · [Source for this APK](https://github.com/subhatitm/bengaluru-bus-map-android/tree/afd14ab877234af828f9d8694e05f1a9e6ad35b8) · [Report an issue](https://github.com/subhatitm/bengaluru-bus-map-android/issues)
+
+          The original tag and source archives below correspond to the earlier build.
+
+          NOTES
+            echo "SHA-256 \`$SHA256\`" >> notes.md
+            echo >> notes.md
+            cat previous.md >> notes.md
+            gh release edit v1.3 --notes-file notes.md
+          fi

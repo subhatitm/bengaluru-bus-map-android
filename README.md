@@ -18,7 +18,7 @@ Open the downloaded APK and tap **Install** or **Update**. Version 1.3 uses the 
 
 See the [change history](CHANGELOG.md) for differences between versions.
 
-SHA-256 of version 1.3 will be published with the release.
+SHA-256 for the [updated 1.3 build](https://github.com/subhatitm/bengaluru-bus-map-android/tree/afd14ab877234af828f9d8694e05f1a9e6ad35b8) is `f33d7979c9c23a44101279974dcc5e4bb4a947b56f7e982579af823c751ee3a5`.
 
 ## Find your location
 
