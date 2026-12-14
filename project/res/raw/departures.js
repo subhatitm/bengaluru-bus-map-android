@@ -46,7 +46,7 @@ function installDepartures(map, releaseCamera) {
       border-top-color:transparent;border-radius:50%;animation:dep-spin .7s linear infinite}
     @keyframes dep-spin {to {transform:rotate(360deg)}}
     .dep-row {display:flex;align-items:center;gap:4px;min-height:42px;white-space:nowrap;
-      font-size:13px;color:var(--ink);border-bottom:1px solid var(--line)}
+      font-size:13px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
     .dep-route {max-width:26%;overflow:auto;scrollbar-width:none}
     .dep-dest {flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
     .dep-badge {padding:2px 5px;border-radius:8px;font-size:11px;background:#e5e8ea;color:#39444c}
@@ -76,12 +76,22 @@ function installDepartures(map, releaseCamera) {
   function present(s) {
     if (!s.snapshot) return;
     const now = Date.now(), fragment = document.createDocumentFragment();
-    for (const item of s.snapshot.rows.slice(0, s.limit)) {
-      const row = node('div','dep-row');
+    const rows = s.snapshot.rows;
+    // Busy stops also return buses that have just left. Lead with buses the rider can still catch.
+    const firstDue = rows.findIndex(row => row.eta > now - 60000);
+    const ordered = firstDue > 0 ? rows.slice(firstDue).concat(rows.slice(0, firstDue)) : rows;
+    for (const item of ordered.slice(0, s.limit)) {
+      const row = node(item.bus ? 'a' : 'div','dep-row');
+      if (item.bus) {
+        row.href = '?bus=' + encodeURIComponent(item.bus);
+        row.setAttribute('aria-label', 'Track bus ' + item.bus + ', route ' + item.route + ' towards ' + item.towards);
+        const hosted = s.busActions.get(item.bus);
+        if (hosted) row.onclick = event => { event.preventDefault(); hosted.click(); };
+      }
       const dest = node('span','dep-dest','Towards ');
       dest.append(node('strong','',item.towards));
       const diff = item.eta - now;
-      const when = diff <= -60000 ? transitClock.format(item.eta)
+      const when = diff <= -60000 ? 'At ' + transitClock.format(item.eta)
         : diff < 60000 ? 'Due' : 'In ' + Math.floor(diff / 60000) + ' min';
       const badge = node('span', 'dep-badge' + (item.live ? ' live' : ''), item.live ? 'Live' : 'Scheduled');
       row.append(node('span','dep-route','Route ' + item.route), ' · ', dest, ' · ', node('span','',when), badge);
@@ -176,17 +186,23 @@ function installDepartures(map, releaseCamera) {
     card.insertBefore(strip, body);
     const list = node('section'); list.setAttribute('aria-label','Departures');
     body.prepend(list);
-    // Keep the hosted bus-follow actions accessible alongside the timetable.
-    const details = document.getElementById('lv-arrivals');
+    // Retire the hosted arrivals renderer synchronously. With the route index ready but
+    // the live feed offline it otherwise retries in a resolved-Promise loop, starving fetch and paint.
+    const legacy = document.getElementById('lv-arrivals');
+    const busActions = new Map();
     let disclosure;
-    if (details) {
-      disclosure = node('details');
-      details.before(disclosure);
-      disclosure.append(node('summary','','Tracked bus details'), details);
+    if (legacy) {
+      for (const bus of legacy.querySelectorAll('[data-reg]')) busActions.set(bus.dataset.reg, bus);
+      legacy.removeAttribute('id');
+      if (busActions.size) {
+        disclosure = node('details');
+        legacy.before(disclosure);
+        disclosure.append(node('summary','','Tracked buses at selection'), legacy);
+      } else legacy.remove();
     }
     card.classList.add('android-stop');
     card.classList.remove('min');
-    const s = active = {key, list, strip, time, retry, limit:24, padding, details:disclosure, saved:true, snapshot:cached(key)};
+    const s = active = {key, list, strip, time, retry, limit:24, padding, busActions, details:disclosure, saved:true, snapshot:cached(key)};
     present(s);
     paintStrip(s);
     measure(); size.observe(card);
