@@ -1,0 +1,75 @@
+name: Publish signed APK to GitHub Packages
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-package.yml]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  packages: write
+
+concurrency: publish-bengaluru-bus-map
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: '1.3'
+      ARTIFACT_ID: '16747415476'
+      ARCHIVE_SHA256: a59d569ec718be654ebac764bb2848ace406a2b0fb5c8ffa6af786e6e5a6db9d
+      APK: Bengaluru-Bus-Map.apk
+      REGISTRY: https://maven.pkg.github.com/${{ github.repository }}
+    steps:
+      - name: Retrieve the tested release and verify its signature and version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > build.zip
+          echo "$ARCHIVE_SHA256  build.zip" | sha256sum --check
+          unzip -p build.zip "$APK" > "$APK"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --print-certs "$APK" > certificate.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 7995b12069e80d8a313c035040d97371fc070e1fda73c987a07945612470e0bc' certificate.txt
+          "$tools/aapt" dump badging "$APK" > manifest.txt
+          grep -F "package: name='city.bengaluru.mapviewer' versionCode='6' versionName='$VERSION'" manifest.txt
+          sha256sum "$APK"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          server-id: github
+
+      - name: Publish Maven artifact and verify the downloaded APK
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          url="$REGISTRY/city/bengaluru/mapviewer/bengaluru-bus-map-android/$VERSION/bengaluru-bus-map-android-$VERSION.apk"
+          fetch_apk() {
+            curl --silent --show-error --location --user "$GITHUB_ACTOR:$GITHUB_TOKEN" \
+              --output downloaded.apk --write-out '%{http_code}' "$url"
+          }
+          status=$(fetch_apk)
+          if [[ "$status" == 404 ]]; then
+            mvn --batch-mode --no-transfer-progress org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file \
+              -DrepositoryId=github -Durl="$REGISTRY" -Dfile="$APK" -Dpackaging=apk \
+              -DgroupId=city.bengaluru.mapviewer -DartifactId=bengaluru-bus-map-android \
+              -Dversion="$VERSION" -DgeneratePom=true \
+              -Ddescription="Bengaluru Bus Map for Android (signed APK)"
+            for delay in 2 4 8 16 32; do
+              sleep "$delay"
+              status=$(fetch_apk)
+              if [[ "$status" == 200 ]]; then break; fi
+            done
+          fi
+          if [[ "$status" != 200 ]]; then
+            echo "::error::Package download returned HTTP $status"
+            exit 1
+          fi
+          cmp "$APK" downloaded.apk
+          sha256sum downloaded.apk
+          echo "Verified [Bengaluru Bus Map $VERSION]($url)" >> "$GITHUB_STEP_SUMMARY"
