@@ -96,8 +96,8 @@ abstract class MapLocationSettingsActivity : ComponentActivity() {
     }
 
     private fun startLocationUpdates() {
-        // Grant the waiting getCurrentPosition/watchPosition call. WebView owns the actual
-        // location subscription and stops it when the page clears its watch or goes away.
+        // Grant the waiting getCurrentPosition/watchPosition call. On /bmtc/, native
+        // MapTracking/DeviceTracker manages foreground tracking.
         finishRequest(hasLocation())
     }
 
