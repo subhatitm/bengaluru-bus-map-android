@@ -151,12 +151,14 @@ public class MapLocationSettingsTest {
         assertEquals(List.of(false), host.answers);
     }
 
-    @Test public void gpsAloneDoesNotCountAsGoogleLocationAccuracy() {
+    @Test public void gpsAloneIsAllowedWhenHardwareGpsIsOn() {
+        // checkLocationSettings succeeded (hardware GPS enabled), so grant the map request even
+        // though Google's separate accuracy switch is off.
         when(client.checkLocationSettings(any())).thenReturn(Tasks.forResult(ready));
         when(client.isGoogleLocationAccuracyEnabled()).thenReturn(Tasks.forResult(false));
         host.locate();
         idle();
-        assertEquals(List.of(false), host.answers);
+        assertEquals(List.of(true), host.answers);
         assertEquals(0, host.launches);
     }
 

@@ -71,8 +71,9 @@ abstract class MapLocationSettingsActivity : ComponentActivity() {
                     if (activeCheck !== request) return@addOnCompleteListener
                     when {
                         !accuracy.isSuccessful -> finishRequest(false, R.string.location_unavailable)
-                        accuracy.result == true -> startLocationUpdates()
-                        else -> finishRequest(false, R.string.google_accuracy_off)
+                        // checkLocationSettings already confirmed hardware GPS is on, so don't block
+                        // GPS-only users just because Google's separate accuracy switch is off.
+                        else -> startLocationUpdates()
                     }
                 }
             }

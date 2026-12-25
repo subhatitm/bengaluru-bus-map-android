@@ -75,6 +75,11 @@ dependencies {
         implementation('androidx.fragment:fragment:1.8.9') {
             because 'Play services brings an older Fragment library that predates Activity Results'
         }
+        // Dependabot alert: testImplementation robolectric:4.18.1 pulls bcprov-jdk18on 1.86 via its
+        // bouncycastle BOM. Pin to the latest release (1.87) so the alert is resolved.
+        testImplementation('org.bouncycastle:bcprov-jdk18on:1.87') {
+            because 'Pin bcprov-jdk18on to 1.87 (latest) to resolve the Dependabot alert'
+        }
     }
 }
 

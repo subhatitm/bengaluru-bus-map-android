@@ -174,12 +174,18 @@ internal class MapTracking(private val activity: MapActivity) {
     }
     fun resume() {
         foreground = true
-if (!networkRegistered) {
-        if (Build.VERSION.SDK_INT >= 24) connectivity.registerDefaultNetworkCallback(networkCallback)
-        else connectivity.registerNetworkCallback(NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), networkCallback)
+        if (!networkRegistered) {
+            if (Build.VERSION.SDK_INT >= 24) {
+                connectivity.registerDefaultNetworkCallback(networkCallback)
+            } else {
+                connectivity.registerNetworkCallback(
+                    NetworkRequest.Builder()
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),
+                    networkCallback
+                )
+            }
             networkRegistered = true
-}
+        }
         checkNetwork()
         syncClock()
         if (!activity.hasLocation()) { stop(); tracker.heading(false); send("reset") }
@@ -188,10 +194,10 @@ if (!networkRegistered) {
     }
     fun pause() {
         foreground = false
-if (networkRegistered) {
-        connectivity.unregisterNetworkCallback(networkCallback)
-networkRegistered = false
-}
+        if (networkRegistered) {
+            connectivity.unregisterNetworkCallback(networkCallback)
+            networkRegistered = false
+        }
         main.removeCallbacks(clock)
         stop()
     }
