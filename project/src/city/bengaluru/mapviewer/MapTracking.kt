@@ -28,6 +28,7 @@ internal class MapTracking(private val activity: MapActivity) {
         }
     }
     private val connectivity = activity.getSystemService(ConnectivityManager::class.java)
+    private var networkRegistered = false
     private val main = Handler(Looper.getMainLooper())
     private var online: Boolean? = null
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -157,6 +158,7 @@ internal class MapTracking(private val activity: MapActivity) {
     private fun stop() {
         if (running) tracker.stop()
         running = false
+        awaitingDraw = false
         nextFrame = null
     }
     private fun send(event: String) {
@@ -172,9 +174,12 @@ internal class MapTracking(private val activity: MapActivity) {
     }
     fun resume() {
         foreground = true
+if (!networkRegistered) {
         if (Build.VERSION.SDK_INT >= 24) connectivity.registerDefaultNetworkCallback(networkCallback)
         else connectivity.registerNetworkCallback(NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), networkCallback)
+            networkRegistered = true
+}
         checkNetwork()
         syncClock()
         if (!activity.hasLocation()) { stop(); tracker.heading(false); send("reset") }
@@ -183,7 +188,10 @@ internal class MapTracking(private val activity: MapActivity) {
     }
     fun pause() {
         foreground = false
+if (networkRegistered) {
         connectivity.unregisterNetworkCallback(networkCallback)
+networkRegistered = false
+}
         main.removeCallbacks(clock)
         stop()
     }
