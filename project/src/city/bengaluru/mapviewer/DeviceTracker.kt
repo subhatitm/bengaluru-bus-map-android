@@ -44,12 +44,12 @@ internal class DeviceTracker(
     private val worker = Handler(thread.looper)
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executor { worker.post(it) }
-    private val sensors = context.getSystemService(SensorManager::class.java)
-    private val sensor = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-    private val accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-    private val magnetometer = sensors.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+    private val sensors : SensorManager?= context.getSystemService(SensorManager::class.java)
+    private val sensor = sensors?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+    private val accelerometer = sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val magnetometer = sensors?.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
     val hasHeading get() = sensor != null || (accelerometer != null && magnetometer != null)
-    private val manager = context.getSystemService(LocationManager::class.java)
+    private val manager : LocationManager?= context.getSystemService(LocationManager::class.java)
     private var subscription: Subscription? = null
     @Volatile private var generation = 0
     private var compass = false
@@ -142,6 +142,7 @@ internal class DeviceTracker(
 
         @SuppressLint("MissingPermission")
         private fun platformUpdates() {
+if (manager == null) { failed(); return }
             try {
                 val provider = if (context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
                     android.content.pm.PackageManager.PERMISSION_GRANTED) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
@@ -156,8 +157,8 @@ internal class DeviceTracker(
         fun close() {
             token.cancel()
             fused?.removeLocationUpdates(callback)
-            try { manager.removeUpdates(platform) } catch (_: SecurityException) { }
-            sensors.unregisterListener(this)
+            try { manager?.removeUpdates(platform) } catch (_: SecurityException) { }
+            sensors?.unregisterListener(this)
             movement?.cancel()
             turn?.cancel()
             latest.set(null)
@@ -196,6 +197,7 @@ internal class DeviceTracker(
         }
 
         fun listen(enabled: Boolean) {
+if (sensors == null) return
             if (enabled && sensor != null) sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME, worker)
             else if (enabled && hasHeading) {
                 sensors.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME, worker)
@@ -217,9 +219,9 @@ internal class DeviceTracker(
                 }
             }
             if (event.timestamp - lastHeadingAt < 50_000_000L) return
-            lastHeadingAt = event.timestamp
             if (sensor != null) SensorManager.getRotationMatrixFromVector(matrix, event.values)
             else if (!SensorManager.getRotationMatrix(matrix, null, gravity ?: return, magnetic ?: return)) return
+            lastHeadingAt = event.timestamp
             val (x, y) = when (rotation()) {
                 Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
                 Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
