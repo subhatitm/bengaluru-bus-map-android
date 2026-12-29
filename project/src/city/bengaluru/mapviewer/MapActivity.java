@@ -27,6 +27,7 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import java.util.ArrayList;
+import java.util.List;
 
 public final class MapActivity extends MapLocationSettingsActivity {
     private static final String HOME_URL = "https://maps.reclaim.city/bmtc/";
@@ -38,6 +39,7 @@ public final class MapActivity extends MapLocationSettingsActivity {
     private View errorPanel;
     private WebView map;
     private MapTracking tracking;
+    private CrowdsourceBusRepository crowdsourceRepository;
 
     WebView trackingView() { return map; }
     private String retryUrl = HOME_URL;
@@ -64,6 +66,8 @@ public final class MapActivity extends MapLocationSettingsActivity {
             root.requestApplyInsets();
         }
         tracking = new MapTracking(this);
+        crowdsourceRepository = BusCrowdsourceService.CrowdsourceRepositoryHolder.repository;
+        tracking.setCrowdsourceRepository(crowdsourceRepository);
         host = findViewById(R.id.map_host);
         errorPanel = findViewById(R.id.connection_error);
         findViewById(R.id.retry).setOnClickListener(v -> loadMap());
@@ -270,6 +274,35 @@ public final class MapActivity extends MapLocationSettingsActivity {
         for (PendingLocation item : requests) {
             item.callback.invoke(item.origin, permit, false);
         }
+    }
+
+    // ---- Inside the Bus crowdsourced tracking ----
+
+    /** Start sharing the device location as a crowdsourced bus ping. */
+    void startCrowdsourceSharing(String routeNo, String direction, String mode) {
+        Intent intent = new Intent(this, BusCrowdsourceService.class);
+        intent.setAction(BusCrowdsourceService.ACTION_START_SHARING);
+        intent.putExtra(BusCrowdsourceService.EXTRA_ROUTE_NO, routeNo);
+        intent.putExtra(BusCrowdsourceService.EXTRA_DIRECTION, direction);
+        intent.putExtra(BusCrowdsourceService.EXTRA_MODE, mode);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent);
+        } else {
+            startService(intent);
+        }
+    }
+
+    /** Stop sharing the device location. */
+    void stopCrowdsourceSharing() {
+        Intent intent = new Intent(this, BusCrowdsourceService.class);
+        intent.setAction(BusCrowdsourceService.ACTION_STOP_SHARING);
+        stopService(intent);
+    }
+
+    /** Fetch active crowdsourced bus pings (within the last 5 minutes). */
+    List<BusPing> getActiveCrowdsourceBuses() {
+        if (crowdsourceRepository == null) return java.util.Collections.emptyList();
+        return crowdsourceRepository.fetchActiveBuses(System.currentTimeMillis());
     }
 
     private void clearLocationRequests() {

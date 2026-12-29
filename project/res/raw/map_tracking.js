@@ -181,9 +181,169 @@
       unlock();
       map.stop();
     });
+
+    // ---- Inside the Bus: crowdsourced live tracking ----
+    const crowdshareStyle = document.createElement('style');
+    crowdshareStyle.textContent = `
+      #crowdshare-btn {position:absolute;left:10px;top:10px;z-index:10;border:0;border-radius:16px;
+        background:#fff;color:#244d88;box-shadow:0 2px 6px #0003;font:500 13px system-ui;
+        padding:7px 12px;min-width:110px}
+      #crowdshare-btn.sharing {background:#1455ac;color:#fff}
+      #crowdshare-panel {position:absolute;left:10px;top:56px;z-index:10;border:0;border-radius:12px;
+        background:#fff;padding:12px;box-shadow:0 4px 12px #0003;font:13px system-ui;min-width:200px;
+        display:flex;flex-direction:column;gap:8px}
+      #crowdshare-panel.hidden {display:none}
+      #crowdshare-panel label {font-size:12px;color:#666;display:block;margin-bottom:2px}
+      #crowdshare-panel input[type=text], #crowdshare-panel select {width:100%;padding:6px 8px;
+        border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+      #crowdshare-panel .row {display:flex;gap:8px;align-items:center}
+      #crowdshare-panel .row input[type=radio] {width:18px;height:18px}
+      #crowdshare-btn-start {width:100%;padding:8px;border:0;border-radius:8px;
+        background:#1455ac;color:#fff;font-weight:700;cursor:pointer}
+      #crowdshare-btn-start.stopping {background:#b00;color:#fff}
+      #crowdshare-status {font-size:12px;color:#666;min-height:16px}
+      .crowdshare-marker {width:26px;height:26px;border-radius:50%;background:#e74c3c;
+        border:2px solid #fff;box-shadow:0 2px 6px #0003;display:flex;align-items:center;
+        justify-content:center;color:#fff;font-weight:700;font-size:11px}
+      .crowdshare-marker.cell {background:#e67e22}
+    `;
+    document.head.appendChild(crowdshareStyle);
+
+    // Add button to layer menu
+    const menu = document.getElementById('layer-menu');
+    let crowdshareBtn = null;
+    let crowdsharePanel = null;
+    let crowdshareActive = false;
+    let crowdshareMarkers = new Map();
+    let crowdshareRoute = '', crowdshareDir = '', crowdshareMode = 'GPS';
+
+    if (menu) {
+      crowdshareBtn = document.createElement('button');
+      crowdshareBtn.type = 'button';
+      crowdshareBtn.id = 'crowdshare-btn';
+      crowdshareBtn.className = 'lyr';
+      crowdshareBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Inside the Bus</span>';
+      menu.insertBefore(crowdshareBtn, menu.querySelector('a'));
+
+      crowdsharePanel = document.createElement('div');
+      crowdsharePanel.id = 'crowdshare-panel';
+      crowdsharePanel.className = 'hidden';
+      crowdsharePanel.innerHTML = `
+        <label>Route Number</label>
+        <input type="text" id="crowdshare-route" placeholder="e.g. 500D, 335E" maxlength="10">
+        <label>Direction / Vehicle (optional)</label>
+        <input type="text" id="crowdshare-direction" placeholder="e.g. North, KA-01 AB 1234" maxlength="20">
+        <label>Tracking Mode</label>
+        <div class="row">
+          <input type="radio" id="crowdshare-mode-gps" name="crowdshare-mode" value="GPS" checked>
+          <label for="crowdshare-mode-gps">GPS (High Accuracy)</label>
+        </div>
+        <div class="row">
+          <input type="radio" id="crowdshare-mode-cell" name="crowdshare-mode" value="CELL_TOWER">
+          <label for="crowdshare-mode-cell">Cell Tower (Low Battery)</label>
+        </div>
+        <button id="crowdshare-btn-start" type="button">Start Sharing Bus Location</button>
+        <div id="crowdshare-status"></div>
+      `;
+      map.getContainer().appendChild(crowdsharePanel);
+
+      const routeInput = crowdsharePanel.querySelector('#crowdshare-route');
+      const dirInput = crowdsharePanel.querySelector('#crowdshare-direction');
+      const startBtn = crowdsharePanel.querySelector('#crowdshare-btn-start');
+      const statusDiv = crowdsharePanel.querySelector('#crowdshare-status');
+      const gpsRadio = crowdsharePanel.querySelector('#crowdshare-mode-gps');
+      const cellRadio = crowdsharePanel.querySelector('#crowdshare-mode-cell');
+
+      function updateStartButton() {
+        if (crowdshareActive) {
+          startBtn.textContent = 'Stop Sharing';
+          startBtn.className = 'stopping';
+          crowdshareBtn.classList.add('sharing');
+        } else {
+          startBtn.textContent = 'Start Sharing Bus Location';
+          startBtn.className = '';
+          crowdshareBtn.classList.remove('sharing');
+        }
+      }
+
+      crowdshareBtn.addEventListener('click', () => {
+        crowdsharePanel.classList.toggle('hidden');
+      });
+
+      startBtn.addEventListener('click', () => {
+        if (crowdshareActive) {
+          port.postMessage(JSON.stringify({type: 'stopSharing'}));
+          crowdshareActive = false;
+          crowdsharePanel.classList.add('hidden');
+          statusDiv.textContent = '';
+        } else {
+          const route = (routeInput.value || '').trim();
+          if (!route) { statusDiv.textContent = 'Please enter a route number.'; return; }
+          crowdshareRoute = route;
+          crowdshareDir = (dirInput.value || '').trim() || null;
+          crowdshareMode = gpsRadio.checked ? 'GPS' : 'CELL_TOWER';
+          port.postMessage(JSON.stringify({
+            type: 'startSharing',
+            routeNo: crowdshareRoute,
+            direction: crowdshareDir,
+            mode: crowdshareMode
+          }));
+        }
+        updateStartButton();
+      });
+    }
+
+    function renderCrowdsourceBuses(buses) {
+      const now = Date.now();
+      const activeIds = new Set();
+      for (const bus of buses) {
+        if (!bus || !bus.lat || !bus.lng) continue;
+        if (now - bus.updatedAtEpochMs > 5 * 60 * 1000) continue;
+        activeIds.add(bus.sessionId);
+        const ll = [bus.lng, bus.lat];
+        let marker = crowdshareMarkers.get(bus.sessionId);
+        const label = (bus.routeNo || '?') + (bus.direction ? ' · ' + bus.direction : '');
+        if (!marker) {
+          const el = document.createElement('div');
+          el.className = 'crowdshare-marker' + (bus.source === 'CELL_TOWER' ? ' cell' : '');
+          el.title = label;
+          el.textContent = bus.routeNo || '?';
+          marker = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(ll).addTo(map);
+          marker._crowdshareId = bus.sessionId;
+          crowdshareMarkers.set(bus.sessionId, marker);
+        } else {
+          marker.setLngLat(ll);
+          marker.getElement().title = label;
+        }
+      }
+      // Remove stale markers
+      for (const [id, marker] of crowdshareMarkers) {
+        if (!activeIds.has(id)) {
+          marker.remove();
+          crowdshareMarkers.delete(id);
+        }
+      }
+    }
+
     state('idle');
     port.onmessage = event => {
       const msg = JSON.parse(event.data);
+      if (msg.type === 'crowdshare:started') {
+        crowdshareActive = true;
+        if (crowdshareBtn) crowdshareBtn.classList.add('sharing');
+        if (statusDiv) statusDiv.textContent = 'Sharing live location for Bus ' + crowdshareRoute + ' (' + crowdshareMode + ')';
+        return;
+      }
+      if (msg.type === 'crowdshare:stopped') {
+        crowdshareActive = false;
+        if (crowdshareBtn) crowdshareBtn.classList.remove('sharing');
+        if (statusDiv) statusDiv.textContent = '';
+        return;
+      }
+      if (msg.type === 'crowdsourceBuses') {
+        renderCrowdsourceBuses(msg.buses || []);
+        return;
+      }
       if (msg.type === 'online') { refreshDepartures(); return; }
       if (msg.type === 'clock') { clockOffset = msg.now - performance.now(); freshness(); return; }
       if (msg.type === 'acquiring') { acquiring = true; freshness(); return; }

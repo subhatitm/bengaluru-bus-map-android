@@ -67,6 +67,10 @@ internal class MapTracking(private val activity: MapActivity) {
     private var since = 0L
     private var awaitingDraw = false
     private var nextFrame: String? = null
+    private var crowdsourceRepository: CrowdsourceBusRepository? = null
+    private var crowdshareActive = false
+    private var crowdshareHandler: Handler? = null
+    private var crowdshareRunnable: Runnable? = null
     private val tracker = DeviceTracker(activity, {
         @Suppress("DEPRECATION")
         activity.windowManager.defaultDisplay?.rotation ?: Surface.ROTATION_0
@@ -109,6 +113,7 @@ internal class MapTracking(private val activity: MapActivity) {
                         awaitingDraw = false
                         nextFrame?.let { nextFrame = null; frame(it) }
                     }
+                    else -> handleCrowdshareMessage(message.data)
                 }
             }
         })
@@ -127,6 +132,10 @@ internal class MapTracking(private val activity: MapActivity) {
         pending = false
         dismissed = !allow || !gps()
         if (dismissed) { stop(); send("unavailable") } else reconcile()
+    }
+
+    fun setCrowdsourceRepository(repo: CrowdsourceBusRepository) {
+        crowdsourceRepository = repo
     }
     private fun gps() = manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
     private fun providersChanged() {
@@ -216,8 +225,70 @@ internal class MapTracking(private val activity: MapActivity) {
     }
     fun destroy() {
         detach()
+        stopCrowdshareBusUpdates()
         activity.unregisterReceiver(receiver)
         tracker.destroy()
+    }
+
+    private fun handleCrowdshareMessage(data: String) {
+        val msg = tryParseJson(data) ?: return
+        when (msg["type"]) {
+            "startSharing" -> {
+                val route = msg["routeNo"] as? String ?: ""
+                val dir = msg["direction"] as? String
+                val mode = msg["mode"] as? String ?: BusPing.SOURCE_GPS
+                crowdshareActive = true
+                activity.startCrowdsourceSharing(route, dir, mode)
+                startCrowdshareBusUpdates()
+                send("crowdshare:started")
+            }
+            "stopSharing" -> {
+                crowdshareActive = false
+                activity.stopCrowdsourceSharing()
+                stopCrowdshareBusUpdates()
+                send("crowdshare:stopped")
+            }
+        }
+    }
+
+    private fun tryParseJson(json: String): Map<String, Any>? {
+        return try {
+            val obj = org.json.JSONObject(json)
+            val map = mutableMapOf<String, Any>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                map[key] = obj.get(key)
+            }
+            map
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun startCrowdshareBusUpdates() {
+        stopCrowdshareBusUpdates()
+        crowdshareHandler = Handler(Looper.getMainLooper())
+        val runnable = object : Runnable {
+            override fun run() {
+                sendActiveBuses()
+                crowdshareHandler?.postDelayed(this, 10_000)
+            }
+        }
+        crowdshareRunnable = runnable
+        crowdshareHandler?.post(runnable)
+    }
+
+    private fun stopCrowdshareBusUpdates() {
+        crowdshareHandler?.removeCallbacks(crowdshareRunnable ?: return)
+        crowdshareRunnable = null
+        crowdshareHandler = null
+    }
+
+    private fun sendActiveBuses() {
+        val buses = crowdsourceRepository?.fetchActiveBuses() ?: emptyList()
+        val json = buses.map { it.toMap() }.toString()
+        if (ready) port?.postMessage(WebMessage("""{"type":"crowdsourceBuses","buses":$json}"""))
     }
 
     companion object {

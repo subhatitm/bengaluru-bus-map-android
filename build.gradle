@@ -25,6 +25,8 @@ android {
         targetSdk 36
         versionCode 6
         versionName '1.3'
+        buildConfigField "String", "OPENCELLID_API_KEY", '"${opencellidApiKey}"'
+        buildConfigField "String", "CROWD_BACKEND_URL", '"${crowdBackendUrl}"'
     }
 
     sourceSets.main {
@@ -39,6 +41,10 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes.release {
@@ -63,6 +69,15 @@ configurations {
 }
 
 def mockito = 'org.mockito:mockito-core:5.14.2'
+
+// Read optional configuration from local.properties (not committed). Empty defaults keep CI green.
+def props = new Properties()
+def localPropsFile = file('local.properties')
+if (localPropsFile.exists()) {
+    props.load(new FileInputStream(localPropsFile))
+}
+def opencellidApiKey = props.getProperty('opencellidApiKey', '')
+def crowdBackendUrl = props.getProperty('crowdBackendUrl', '')
 dependencies {
     implementation 'androidx.activity:activity:1.10.1'
     implementation 'com.google.android.gms:play-services-location:21.4.0'
