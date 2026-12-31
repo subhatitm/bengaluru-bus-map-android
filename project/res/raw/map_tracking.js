@@ -216,6 +216,7 @@
     let crowdshareActive = false;
     let crowdshareMarkers = new Map();
     let crowdshareRoute = '', crowdshareDir = '', crowdshareMode = 'GPS';
+    let statusDiv = null;
 
     if (menu) {
       crowdshareBtn = document.createElement('button');
@@ -250,7 +251,6 @@
       const routeInput = crowdsharePanel.querySelector('#crowdshare-route');
       const dirInput = crowdsharePanel.querySelector('#crowdshare-direction');
       const startBtn = crowdsharePanel.querySelector('#crowdshare-btn-start');
-      const statusDiv = crowdsharePanel.querySelector('#crowdshare-status');
       const gpsRadio = crowdsharePanel.querySelector('#crowdshare-mode-gps');
       const cellRadio = crowdsharePanel.querySelector('#crowdshare-mode-cell');
 

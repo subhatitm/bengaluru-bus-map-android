@@ -33,6 +33,23 @@ data class BusPing(
                 null
             }
         }
+
+        fun fromJSONObject(json: org.json.JSONObject): BusPing? {
+            return try {
+                BusPing(
+                    sessionId = json.optString("sessionId") ?: return null,
+                    routeNo = json.optString("routeNo") ?: return null,
+                    direction = json.optString("direction", null),
+                    lat = json.optDouble("lat", Double.NaN).takeIf { it.isFinite() } ?: return null,
+                    lng = json.optDouble("lng", Double.NaN).takeIf { it.isFinite() } ?: return null,
+                    accuracyMeters = (json.optDouble("accuracyMeters", 0.0).takeIf { it.isFinite() } ?: 0.0).toFloat(),
+                    source = json.optString("source", SOURCE_GPS),
+                    updatedAtEpochMs = json.optLong("updatedAtEpochMs", 0L).takeIf { it > 0 } ?: return null
+                )
+            } catch (_: Exception) {
+                null
+            }
+        }
     }
 
     fun isStale(now: Long = System.currentTimeMillis()): Boolean =

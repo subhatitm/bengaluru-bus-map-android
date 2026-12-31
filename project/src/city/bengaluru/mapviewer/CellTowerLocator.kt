@@ -84,6 +84,9 @@ class CellTowerLocator(private val context: Context) {
         }
         if (!isRegistered) return null
 
+        // Guard against CellInfo.UNAVAILABLE (Int.MAX_VALUE) for invalid cell identities
+        val unavailable = Int.MAX_VALUE
+
         return when (info) {
             is CellInfoLte -> {
                 val ident = info.cellIdentity ?: return null
@@ -91,6 +94,7 @@ class CellTowerLocator(private val context: Context) {
                 val mnc = ident.mnc
                 val tac = ident.tac
                 val cid = ident.ci
+                if (mcc == unavailable || mnc == unavailable || tac == unavailable || cid == unavailable) return null
                 val signal = info.cellSignalStrength as? CellSignalStrengthLte
                 val dbm = signal?.dbm?.let { max(it, -140) } ?: ServingCell.UNKNOWN
                 ServingCell(mcc, mnc, tac, cid, dbm, true)
@@ -101,6 +105,7 @@ class CellTowerLocator(private val context: Context) {
                 val mnc = ident.mnc
                 val lac = ident.lac
                 val cid = ident.cid
+                if (mcc == unavailable || mnc == unavailable || lac == unavailable || cid == unavailable) return null
                 val signal = info.cellSignalStrength as? CellSignalStrengthWcdma
                 val dbm = signal?.dbm?.let { max(it, -140) } ?: ServingCell.UNKNOWN
                 ServingCell(mcc, mnc, lac, cid, dbm, true)
@@ -111,6 +116,7 @@ class CellTowerLocator(private val context: Context) {
                 val mnc = ident.mnc
                 val lac = ident.lac
                 val cid = ident.cid
+                if (mcc == unavailable || mnc == unavailable || lac == unavailable || cid == unavailable) return null
                 val signal = info.cellSignalStrength as? CellSignalStrengthGsm
                 val dbm = signal?.dbm?.let { max(it, -140) } ?: ServingCell.UNKNOWN
                 ServingCell(mcc, mnc, lac, cid, dbm, true)

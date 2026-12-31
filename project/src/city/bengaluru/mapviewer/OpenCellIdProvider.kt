@@ -110,7 +110,9 @@ class OpenCellIdProvider(
 
     private fun writeDiskCache(key: String, loc: CellLocation) {
         try {
-            val file = File(cacheDir, key.replace("|", "_"))
+            val cacheSubDir = File(cacheDir, "opencellid_cache")
+            cacheSubDir.mkdirs()
+            val file = File(cacheSubDir, key.replace("|", "_"))
             file.bufferedWriter().use { it.write("$key|${loc.lat}|${loc.lng}|${loc.accuracyMeters}") }
         } catch (_: Exception) { /* ignore */ }
     }

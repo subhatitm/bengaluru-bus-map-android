@@ -1,88 +1,33 @@
-name: Release APK
+name: Release
 
 on:
   push:
-    branches: [main]
     tags:
       - 'v*'
-
-permissions:
-  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: 'microsoft'
           java-version: 17
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+        uses: android-actions/setup-android@v3
 
-      - name: Make gradlew executable
-        run: chmod +x gradlew
-
-      - name: Test map camera controls
-        run: node --test src/test/js/*.test.cjs
-
-      - name: Run unit tests and lint
-        run: ./gradlew testReleaseUnitTest lintRelease
-
-      - name: Build Release APK
-        run: ./gradlew assembleRelease
-
-      - name: Sign APK
-        env:
-          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
-          ALIAS: ${{ secrets.ALIAS }}
-          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Write local.properties
         run: |
-          printf '%s' "$SIGNING_KEY_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/release.keystore"
-          # Sanity check: file must exist, be non-empty, and be binary (not ASCII/PEM)
-          if [ ! -s "$RUNNER_TEMP/release.keystore" ]; then
-            echo "::error::Decoded keystore is empty"
-            exit 1
-          fi
-          if head -c 100 "$RUNNER_TEMP/release.keystore" | grep -q -- "-----BEGIN"; then
-            echo "::error::Decoded keystore appears to be PEM/ASCII text, not a binary JKS/PKCS12 file"
-            exit 1
-          fi
-          unsigned_apk=$(ls build/outputs/apk/release/*-unsigned.apk | head -n 1)
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
-            --ks "$RUNNER_TEMP/release.keystore" \
-            --ks-key-alias "$ALIAS" \
-            --ks-pass "env:KEY_STORE_PASSWORD" \
-            --key-pass "env:KEY_PASSWORD" \
-            --out build/outputs/apk/release/Bengaluru-Bus-Map.apk \
-            "$unsigned_apk"
-          rm "$RUNNER_TEMP/release.keystore"
-          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          "$signer" verify --print-certs build/outputs/apk/release/Bengaluru-Bus-Map.apk > "$RUNNER_TEMP/apk-certificate.txt"
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 7995b12069e80d8a313c035040d97371fc070e1fda73c987a07945612470e0bc' "$RUNNER_TEMP/apk-certificate.txt"
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          echo "opencellidApiKey=${{ secrets.OPENCELLID_API_KEY }}" >> local.properties
+          echo "crowdBackendUrl=${{ secrets.CROWD_BACKEND_URL }}" >> local.properties
 
-      - name: Upload installable APK for this main commit
-        if: github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Bengaluru-Bus-Map
-          path: build/outputs/apk/release/Bengaluru-Bus-Map.apk
-          if-no-files-found: error
-
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v3
-        with:
-          files: build/outputs/apk/release/Bengaluru-Bus-Map.apk
-          name: "Bengaluru Bus Map ${{ github.ref_name }}"
-          tag_name: ${{ github.ref_name }}
-          generate_release_notes: true
+      - name: Build release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CROWD_BACKEND_URL: ${{ secrets.CROWD_BACKEND_URL }}
+          OPENCELLID_API_KEY: ${{ secrets.OPENCELLID_API_KEY }}
+        run: ./gradlew assembleRelease

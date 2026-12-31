@@ -28,6 +28,8 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public final class MapActivity extends MapLocationSettingsActivity {
     private static final String HOME_URL = "https://maps.reclaim.city/bmtc/";
@@ -40,6 +42,7 @@ public final class MapActivity extends MapLocationSettingsActivity {
     private WebView map;
     private MapTracking tracking;
     private CrowdsourceBusRepository crowdsourceRepository;
+    private final ExecutorService crowdExecutor = Executors.newSingleThreadExecutor();
 
     WebView trackingView() { return map; }
     private String retryUrl = HOME_URL;
@@ -66,7 +69,12 @@ public final class MapActivity extends MapLocationSettingsActivity {
             root.requestApplyInsets();
         }
         tracking = new MapTracking(this);
-        crowdsourceRepository = BusCrowdsourceService.CrowdsourceRepositoryHolder.repository;
+        String backendUrl = BuildConfig.CROWD_BACKEND_URL;
+        if (backendUrl != null && !backendUrl.isBlank()) {
+            crowdsourceRepository = new FirebaseRtdbBusRepository(backendUrl);
+        } else {
+            crowdsourceRepository = BusCrowdsourceService.CrowdsourceRepositoryHolder.repository;
+        }
         tracking.setCrowdsourceRepository(crowdsourceRepository);
         host = findViewById(R.id.map_host);
         errorPanel = findViewById(R.id.connection_error);
@@ -296,13 +304,28 @@ public final class MapActivity extends MapLocationSettingsActivity {
     void stopCrowdsourceSharing() {
         Intent intent = new Intent(this, BusCrowdsourceService.class);
         intent.setAction(BusCrowdsourceService.ACTION_STOP_SHARING);
-        stopService(intent);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent);
+        } else {
+            startService(intent);
+        }
     }
 
     /** Fetch active crowdsourced bus pings (within the last 5 minutes). */
-    List<BusPing> getActiveCrowdsourceBuses() {
-        if (crowdsourceRepository == null) return java.util.Collections.emptyList();
-        return crowdsourceRepository.fetchActiveBuses(System.currentTimeMillis());
+    void getActiveCrowdsourceBuses(CrowdsourceBusCallback callback) {
+        if (crowdsourceRepository == null) {
+            callback.onBuses(java.util.Collections.emptyList());
+            return;
+        }
+        crowdExecutor.execute(() -> {
+            List<BusPing> buses = crowdsourceRepository.fetchActiveBuses(System.currentTimeMillis());
+            // Post back to main thread
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> callback.onBuses(buses));
+        });
+    }
+
+    interface CrowdsourceBusCallback {
+        void onBuses(List<BusPing> buses);
     }
 
     private void clearLocationRequests() {

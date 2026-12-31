@@ -163,7 +163,7 @@ class BusCrowdsourceService : Service() {
     private fun stopSharing() {
         stopGpsUpdates()
         stopCellTowerUpdates()
-        updateHandler?.removeCallbacks(updateRunnable ?: return)
+        updateRunnable?.let { updateHandler?.removeCallbacks(it) }
         updateRunnable = null
         try { stopForeground(true) } catch (e: Exception) { /* already stopped */ }
         stopSelf()
@@ -212,7 +212,7 @@ class BusCrowdsourceService : Service() {
     }
 
     private fun stopCellTowerUpdates() {
-        updateHandler?.removeCallbacks(updateRunnable ?: return)
+        updateRunnable?.let { updateHandler?.removeCallbacks(it) }
         updateRunnable = null
     }
 

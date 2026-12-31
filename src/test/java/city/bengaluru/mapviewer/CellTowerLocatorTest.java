@@ -1,7 +1,6 @@
 package city.bengaluru.mapviewer;
 
 import android.content.Context;
-import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.telephony.CellInfo;
@@ -12,10 +11,8 @@ import android.telephony.TelephonyManager;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
-import org.robolectric.RuntimeEnvironment;
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
@@ -144,5 +141,31 @@ public class CellTowerLocatorTest {
         when(signal.getDbm()).thenReturn(dbm);
         when(cellInfo.getCellSignalStrength()).thenReturn(signal);
         return cellInfo;
+    }
+
+    @Test
+    public void skipsUnavailableCellValues() throws Exception {
+        when(context.getSystemService(Context.TELEPHONY_SERVICE)).thenReturn(telephonyManager);
+        when(context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        CellInfoLte cellInfo = mock(CellInfoLte.class);
+        when(cellInfo.isRegistered()).thenReturn(true);
+        CellIdentityLte identity = mock(CellIdentityLte.class);
+        when(identity.getMcc()).thenReturn(Integer.MAX_VALUE); // CellInfo.UNAVAILABLE
+        when(identity.getMnc()).thenReturn(79);
+        when(identity.getTac()).thenReturn(12345);
+        when(identity.getCi()).thenReturn(67890);
+        when(cellInfo.getCellIdentity()).thenReturn(identity);
+        CellSignalStrengthLte signal = mock(CellSignalStrengthLte.class);
+        when(signal.getDbm()).thenReturn(-85);
+        when(cellInfo.getCellSignalStrength()).thenReturn(signal);
+
+        java.util.List<CellInfo> cells = new java.util.ArrayList<>();
+        cells.add(cellInfo);
+        when(telephonyManager.getAllCellInfo()).thenReturn(cells);
+
+        CellTowerLocator locator = new CellTowerLocator(context);
+        assertNull(locator.getServingCell());
     }
 }

@@ -60,17 +60,18 @@ Example rules for `/live_buses`:
 {
   "rules": {
     "live_buses": {
+      ".indexOn": ["updatedAtEpochMs"],
       "$sessionId": {
-        ".write": "auth != null",
+        ".write": "true",
         ".read": true,
-        "routeNo": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
-        "direction": { ".validate": "newData.isString() || newData.val() == null" },
-        "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
-        "lng": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
-        "accuracyMeters": { ".validate": "newData.isNumber() && newData.val() > 0" },
-        "source": { ".validate": "newData.isString() && (newData.val() == 'GPS' || newData.val() == 'CELL_TOWER')" },
-        "updatedAtEpochMs": { ".validate": "newData.isNumber() && newData.val() > 0" },
-        ".validate": "root.child('live_buses').child($sessionId).child('updatedAtEpochMs').val() > now - 300000"
+        "routeNo": { ".validate": "newData.child('routeNo').isString() && newData.child('routeNo').val().length > 0 && newData.child('routeNo').val().length <= 20" },
+        "direction": { ".validate": "newData.child('direction').isString() || newData.child('direction').val() == null" },
+        "lat": { ".validate": "newData.child('lat').isNumber() && newData.child('lat').val() >= -90 && newData.child('lat').val() <= 90" },
+        "lng": { ".validate": "newData.child('lng').isNumber() && newData.child('lng').val() >= -180 && newData.child('lng').val() <= 180" },
+        "accuracyMeters": { ".validate": "newData.child('accuracyMeters').isNumber() && newData.child('accuracyMeters').val() > 0" },
+        "source": { ".validate": "newData.child('source').isString() && (newData.child('source').val() == 'GPS' || newData.child('source').val() == 'CELL_TOWER')" },
+        "updatedAtEpochMs": { ".validate": "newData.child('updatedAtEpochMs').isNumber() && newData.child('updatedAtEpochMs').val() > 0" },
+        ".validate": "newData.child('updatedAtEpochMs').val() > now - 300000"
       }
     }
   }

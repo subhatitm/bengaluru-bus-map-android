@@ -18,6 +18,7 @@ import android.webkit.WebMessage
 import android.webkit.WebMessagePort
 import android.webkit.WebView
 import android.os.Build
+import java.util.concurrent.Executors
 
 /** Owns the main-frame channel, permission/settings flow and foreground GPS subscription. */
 internal class MapTracking(private val activity: MapActivity) {
@@ -280,15 +281,34 @@ internal class MapTracking(private val activity: MapActivity) {
     }
 
     private fun stopCrowdshareBusUpdates() {
-        crowdshareHandler?.removeCallbacks(crowdshareRunnable ?: return)
+        crowdshareRunnable?.let { crowdshareHandler?.removeCallbacks(it) }
         crowdshareRunnable = null
         crowdshareHandler = null
     }
 
+    private val crowdshareExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     private fun sendActiveBuses() {
-        val buses = crowdsourceRepository?.fetchActiveBuses() ?: emptyList()
-        val json = buses.map { it.toMap() }.toString()
-        if (ready) port?.postMessage(WebMessage("""{"type":"crowdsourceBuses","buses":$json}"""))
+        crowdshareExecutor.execute {
+            val buses = crowdsourceRepository?.fetchActiveBuses(System.currentTimeMillis()) ?: emptyList()
+            val jsonArray = org.json.JSONArray()
+            for (bus in buses) {
+                val obj = org.json.JSONObject()
+                obj.put("sessionId", bus.sessionId)
+                obj.put("routeNo", bus.routeNo)
+                obj.put("direction", bus.direction)
+                obj.put("lat", bus.lat)
+                obj.put("lng", bus.lng)
+                obj.put("accuracyMeters", bus.accuracyMeters)
+                obj.put("source", bus.source)
+                obj.put("updatedAtEpochMs", bus.updatedAtEpochMs)
+                jsonArray.put(obj)
+            }
+            val json = "{\"type\":\"crowdsourceBuses\",\"buses\":$jsonArray}"
+            main.post {
+                if (ready) port?.postMessage(WebMessage(json))
+            }
+        }
     }
 
     companion object {
